@@ -435,7 +435,7 @@ display:
     dc_pin: GPIO5
     reset_pin: GPIO10
     busy_pin: GPIO1
-    model: 2.90inv2            # Waveshare 2.9" V2; bei Bildfehlern 2.90inv2-r2 probieren
+    model: 2.90inv2-r2         # Waveshare 2.9" V2; mit 2.90inv2 wurden Teil-Updates grieselig
     rotation: 270
     full_update_every: 30      # alle 30 Teil-Updates einmal komplett (gegen Geisterbilder)
     update_interval: never     # aktualisiert per Skript / Intervall

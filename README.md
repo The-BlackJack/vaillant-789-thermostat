@@ -261,10 +261,14 @@ Einkaufsliste.md              Bestellliste für Variante B
 - **ESP-Reihenabstand:** Den Abstand der beiden Pinreihen des ESP32-C3
   SuperMini (15,24 mm angenommen) am eigenen Modul nachmessen. Es gibt Klone mit
   abweichendem Abstand.
-- **Firmware:** Kompiliert mit ESPHome 2026.11.0 und auf einem ESP32-C3
-  SuperMini getestet (WLAN, Home-Assistant-API). Display, Sensor und Drehgeber
-  sind noch nicht angeschlossen; offen sind `model: 2.90inv2` vs.
-  `2.90inv2-r2` beim Display und `resolution` beim Drehgeber.
+- **Erster Aufbau (THT-Platine) läuft:** Versorgung aus Klemme 8, Display,
+  Sensor, Drehgeber und Stellglied an Klemme 7 sind getestet. Gemessen an
+  Klemme 7: 10,3 V bei 50 % und 17,0 V bei 85 % PWM-Pegel.
+- **Display:** Ältere 8-polige 2,9"-V2-Module brauchen `model: 2.90inv2-r2`.
+  Mit `2.90inv2` werden die Teil-Updates griesselig.
+- **Sensor-Anschluss:** Viele SHT31-D-Breakouts haben die Reihenfolge
+  … SCL · SDA, der Lötpunkt J3 ist SDA · SCL beschriftet. Nach der
+  Beschriftung verdrahten, nicht nach der Position.
 - **WLAN beim SuperMini:** Viele Module verbinden sich bei voller
   Sendeleistung nicht („Auth Expired“). Die YAML setzt deshalb
   `output_power: 8.5dB`.
