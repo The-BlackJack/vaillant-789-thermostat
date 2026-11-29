@@ -1,0 +1,18 @@
+{# Template-Sensor "Heizkörper Anforderung" (-> sensor.heizkorper_anforderung, Einheit K)
+   Groesste Abweichung Soll - Ist aller Heizkoerperthermostate mit dem Label
+   "Vaillant Heizkörper". > 0 = ein Raum ist zu kalt, -10 = keiner heizt.
+   Liegt im selben Bereich ein Sensor mit Label "Vaillant Raumfühler",
+   gilt dessen Temperatur als Ist-Wert (statt des Fuehlers am Ventil). #}
+{% set ns = namespace(m = -10) %}
+{% for e in label_entities('vaillant_heizkorper') | select('match', 'climate\.') %}
+  {% if states(e) not in ['off', 'unavailable', 'unknown'] %}
+    {% set bereich = area_id(e) %}
+    {% set fuehler = (area_entities(bereich) | select('in', label_entities('vaillant_raumfuhler')) | list) if bereich else [] %}
+    {% set ist = (states(fuehler[0]) | float(none)) if fuehler else (state_attr(e, 'current_temperature') | float(none)) %}
+    {% set soll = state_attr(e, 'temperature') | float(none) %}
+    {% if ist is not none and soll is not none %}
+      {% set ns.m = [ns.m, soll - ist] | max %}
+    {% endif %}
+  {% endif %}
+{% endfor %}
+{{ ns.m | round(2) }}

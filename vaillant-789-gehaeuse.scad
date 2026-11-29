@@ -27,7 +27,8 @@ H       = 100;   // Hoehe
 D       = 36;    // Tiefe ab Wand (calorMATIC: 50)
 wall    = 2.0;   // Seitenwaende
 front_t = 2.0;   // Frontplatte
-r_corner = 4;    // Eckenradius aussen
+r_corner = 10;   // Eckenradius aussen (vorher 4)
+r_front  = 2.5;  // Verrundung der Frontkante (Front <-> Seitenwaende)
 tol     = 0.25;  // Spiel Rueckplatte <-> Gehaeuse
 plate_t = 3.0;   // Dicke Rueckplatte
 
@@ -50,7 +51,8 @@ cable_h = 24;
 disp_c     = [75, 70];      // Mitte der Modulplatine
 disp_pcb   = [89.5, 38];    // Platinenmass
 win        = [68, 30];      // Sichtfenster (aktive Flaeche 66,9 x 29,1)
-win_off    = [0, 0];        // Versatz Fenster ggue. Platinenmitte -> am Modul nachmessen!
+win_off    = [3, 0];        // Versatz Fenster ggue. Platinenmitte; aktive Flaeche sitzt
+                            // ca. 3 mm rechts (Foto am Geraet, 28.11.2026)
 pocket_h   = 3;             // Hoehe der Fuehrungsrahmen hinter der Front
 
 // ---------- Drehgeber EC11 ----------
@@ -83,6 +85,19 @@ lock_x = [22, 128];
 lock_z = 9;                 // Hoehe der Schraubenachse ab Wand
 lock_block = [9, 9, 15];    // Block mit M3-Einsatz (Wand >= 2,5 mm)
 
+// ---------- Einhaengen oben: Haken an der Rueckplatte, Zunge in der Front ----------
+// Montage: Front oben ca. 3 mm hoeher und unten von der Wand weg ansetzen,
+// nach unten schieben (Zungen greifen unter die Haken), unten an die Wand
+// schwenken und mit den beiden M3-Schrauben sichern.
+hook_x   = [35, 115];       // Mitte der Haken
+hook_w   = 10;              // Breite
+tongue_l = 2.8;             // Zunge ragt so weit von der Deckenwand nach unten
+tongue_t = 2.0;             // Dicke der Zunge
+hook_gap = 0.5;             // Spiel zwischen Zunge, Platte, Haken
+lip_t    = 1.5;             // Dicke der Hakenlippe
+lip_over = 1.6;             // Ueberdeckung Lippe / Zunge
+post_t   = 2.0;             // Dicke des Hakenstegs
+
 // =====================================================================
 module rounded_rect(size, r) {
     hull() for (x = [r, size[0]-r], y = [r, size[1]-r])
@@ -102,7 +117,7 @@ module back() {
     difference() {
         union() {
             translate([wall+tol, wall+tol, 0])
-                linear_extrude(plate_t) rounded_rect([pw, ph], 1);
+                linear_extrude(plate_t) rounded_rect([pw, ph], max(r_corner - wall - tol, 1));
             // Abstandshalter Platine
             for (h = pcb_holes)
                 translate([pcb_origin[0]+h[0], pcb_origin[1]+h[1], 0])
@@ -111,6 +126,16 @@ module back() {
             for (x = lock_x)
                 translate([x - lock_block[0]/2, wall + tol, 0])
                     cube(lock_block);
+            // Haken oben (Steg + Lippe nach oben)
+            for (x = hook_x) {
+                y_tip  = H - wall - tongue_l;            // Zungenspitze
+                y_post = y_tip - hook_gap;              // Vorderseite Steg
+                z_lip  = plate_t + hook_gap + tongue_t + hook_gap;
+                translate([x - hook_w/2, y_post - post_t, 0])
+                    cube([hook_w, post_t, z_lip + lip_t]);
+                translate([x - hook_w/2, y_post - post_t, z_lip])
+                    cube([hook_w, post_t + hook_gap + lip_over, lip_t]);
+            }
         }
         // Langloecher: oben rechts waagerecht, unten links senkrecht
         slot(screw_ur, slot_len, screw_d, true,  plate_t + 2);
@@ -134,13 +159,23 @@ module back() {
 }
 
 // ---------------- Frontgehaeuse ----------------
+module outer_shell() {
+    hull() {
+        linear_extrude(D - r_front) rounded_rect([W, H], r_corner);
+        for (a = [0 : 10 : 90])
+            translate([0, 0, D - r_front + r_front * sin(a) - 0.01])
+                linear_extrude(0.01)
+                    offset(delta = -r_front * (1 - cos(a))) rounded_rect([W, H], r_corner);
+    }
+}
+
 module front() {
     inner_d = D - front_t;                      // Innenraum ab Wand
     difference() {
         union() {
-            // Schale
+            // Schale (Frontkante verrundet)
             difference() {
-                linear_extrude(D) rounded_rect([W, H], r_corner);
+                outer_shell();
                 translate([wall, wall, -1])
                     linear_extrude(inner_d + 1) rounded_rect([W-2*wall, H-2*wall], max(r_corner-wall, 0.5));
             }
@@ -151,6 +186,10 @@ module front() {
                 cube([ch_wall, ch_y - wall, inner_d - plate_t - 1]);
             translate([ch_x[0], ch_y - ch_wall, plate_t + 1])
                 cube([ch_x[1] - ch_x[0], ch_wall, inner_d - plate_t - 1]);
+            // Zungen zum Einhaengen (von der Deckenwand nach unten)
+            for (x = hook_x)
+                translate([x - hook_w/2, H - wall - tongue_l, plate_t + hook_gap])
+                    cube([hook_w, tongue_l + 0.01, tongue_t]);
             // Fuehrungsrahmen fuer die Displayplatine
             translate([disp_c[0], disp_c[1], inner_d - pocket_h])
                 difference() {
@@ -201,8 +240,8 @@ module front() {
 // und knob_hole = 5.9 (Presssitz, ggf. ein Tropfen Kleber).
 // Fuer einen Drehgeber mit D-Achse knob_shaft = "D" setzen.
 knob_shaft   = "slot";   // "slot" | "D"
-knob_hole    = 6.05;     // Bohrung; bei zu lockerem Sitz 5.95 probieren
-slot_rib_w   = 0.9;      // Stegbreite (etwas schmaler als der Schlitz)
+knob_hole    = 6.15;     // Bohrung; am Drucker: 6.05 zu eng, 6.25 zu locker (28.11.2026)
+slot_rib_w   = 0.82;     // Stegbreite; 0.9 zu eng, 0.75 zu locker
 slot_rib_h   = 4.0;      // Steglaenge in den Schlitz hinein, 0 = kein Steg
 
 module knob() {

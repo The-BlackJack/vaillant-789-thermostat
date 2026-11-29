@@ -1,0 +1,14 @@
+{# Template-Sensor "Vaillant Raum 1" (-> sensor.vaillant_raum_1). Fuer Raum 2-4
+   denselben Text verwenden und nur "n" aendern (Name "Vaillant Raum 2" usw.).
+   Ergebnis: "Name;Ist;Soll;Modus;climate.xyz" oder "-" (Platz frei).
+   Reihenfolge = alphabetisch nach Entitaets-ID der Thermostate. #}
+{% set n = 1 %}
+{% set raeume = label_entities('vaillant_heizkorper') | select('match', 'climate\.') | sort | list %}
+{% if raeume | count >= n %}
+{% set e = raeume[n - 1] %}
+{% set bereich = area_id(e) %}
+{% set fuehler = (area_entities(bereich) | select('in', label_entities('vaillant_raumfuhler')) | list) if bereich else [] %}
+{% set ist = (states(fuehler[0]) | float(none)) if fuehler else (state_attr(e, 'current_temperature') | float(none)) %}
+{% set soll = state_attr(e, 'temperature') | float(none) %}
+{{ area_name(e) or state_attr(e, 'friendly_name') }};{{ ist if ist is not none else '' }};{{ soll if soll is not none else '' }};{{ states(e) }};{{ e }}
+{% else %}-{% endif %}

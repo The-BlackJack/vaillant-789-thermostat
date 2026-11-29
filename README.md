@@ -119,7 +119,14 @@ STEUERUNG KLEMME 7 (fail-safe: ESP aus → Opto aus → +9 V am Tiefpass → Kle
 
 ## Funktionen der Firmware
 
-Datei: [vaillant-789.yaml](vaillant-789.yaml) (ESPHome, ESP-IDF)
+Es gibt zwei Versionen. Beide laufen auf derselben Hardware:
+
+| Version | Datei | Für wen |
+| --- | --- | --- |
+| **Standard** | [vaillant-789.yaml](vaillant-789.yaml) | Ein Wandthermostat regelt nach dem eigenen Raumsensor, so wie der alte calorMATIC. |
+| **Raum-Version** | [vaillant-789-raeume.yaml](vaillant-789-raeume.yaml) | Die Wohnung hat smarte Heizkörperthermostate in HA. Die Therme heizt nur, wenn ein Raum Wärme anfordert. |
+
+### Standard
 
 - **PID-Raumregelung:** In Home Assistant erscheint ein normales Thermostat.
   Der Wärmebedarf (0–100 %) wird auf einen einstellbaren Vorlaufbereich
@@ -148,6 +155,38 @@ Datei: [vaillant-789.yaml](vaillant-789.yaml) (ESPHome, ESP-IDF)
   - Spannung bei 50 % / 85 % PWM
   - Kennlinie Vorlauf ↔ Spannung (zwei Punkte)
   - Temperatur-Offset
+
+### Raum-Version
+
+Sie enthält alles aus der Standard-Version, dazu:
+
+- **Betriebsart „Heizkörper-Anforderung“:**
+  - Die Therme heizt nur, wenn mindestens ein Heizkörperthermostat unter seinem Sollwert liegt.
+  - Haben alle ihr Soll erreicht oder stehen auf „aus“, bleibt sie aus.
+  - Der Vorlauf richtet sich nach dem kältesten Raum.
+  - Ohne Verbindung zu HA regelt das Thermostat nach seinem eigenen Sensor.
+- **Räume werden nur in HA ausgewählt:** über das Label „Vaillant Heizkörper“,
+  ohne Änderung an der Firmware. Optional ersetzt ein Sensor mit dem Label
+  „Vaillant Raumfühler“ den Ist-Wert eines Raums. Anleitung:
+  [homeassistant/README.md](homeassistant/README.md).
+- **Abwesend (Eco):**
+  - Alle Räume gehen auf die Eco-Temperatur (17 °C), der Vorlauf auf „Vorlauf min“.
+  - Beim Zurückschalten bekommen die Räume ihre alten Sollwerte wieder.
+  - Schalten lässt es sich per Taste (2 s), als Schalter in HA oder automatisch bei Abwesenheit.
+- **Bedienung am Gerät:**
+
+| Aktion | Hauptseite | Raumseite |
+| --- | --- | --- |
+| Drehen | alle Räume ±0,5 K (in anderen Betriebsarten: eigener Sollwert) | Sollwert des markierten Raums |
+| Kurz drücken | Boost: 30 min voller Vorlauf, an/aus | nächster Raum |
+| Lang drücken (2 s) | Abwesend (Eco) an/aus | Abwesend (Eco) an/aus |
+| Doppelklick | zur Raumseite | zurück |
+
+Die Raumseite zeigt bis zu 4 Räume mit Ist- und Sollwert. Ein `*` markiert Räume,
+die gerade Wärme anfordern. Nach 30 s ohne Bedienung springt die Anzeige zur
+Hauptseite zurück.
+
+### Zugangsdaten und Sensor
 
 Für eigene Zugangsdaten [secrets.example.yaml](secrets.example.yaml) nach
 `secrets.yaml` kopieren und ausfüllen. Den Sensor-Typ (SHT31-D: `sht3xd`,
@@ -243,7 +282,9 @@ Alle Werte stellst du in Home Assistant ein. Sie werden dauerhaft gespeichert.
 ## Ordnerstruktur
 
 ```
-vaillant-789.yaml             ESPHome-Firmware
+vaillant-789.yaml             ESPHome-Firmware, Standard
+vaillant-789-raeume.yaml      ESPHome-Firmware, Raum-Version (mit HA-Heizkörperthermostaten)
+homeassistant/                HA-Einrichtung der Raum-Version: Labels, Template-Helfer, Automation
 secrets.example.yaml          Vorlage für die Zugangsdaten
 vaillant-789-gehaeuse.scad    Gehäuse (OpenSCAD)
 druck/                        STL-Dateien und Ansichten
