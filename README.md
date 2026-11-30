@@ -11,7 +11,7 @@ wirklich Wärme braucht. Vor Ort gibt es ein E-Paper-Display und einen Drehknopf
 **Nachbau ohne Programmieren:** Firmware im Browser flashen, WLAN im Browser
 eintragen, in Home Assistant übernehmen, ein Blueprint importieren, kalibrieren.
 
-![Platine (THT-Version)](pcb-tht/fertigung/render-schraeg.png)
+![Platine (THT-Version, Vorschau JLCPCB)](pcb-tht/fertigung/jlcpcb-schraeg.png)
 
 *English summary:* A DIY room thermostat for Vaillant gas boilers with the analog
 7-8-9 interface (no eBUS). An ESP32-C3 drives terminal 7 through an optocoupler,
@@ -123,7 +123,7 @@ Die Schaltung ist in allen drei Varianten gleich ([Schaltplan](#schaltung)):
 
 | THT-Platine (oben) | SMD-Variante | Lochraster (Lötseite) |
 | --- | --- | --- |
-| ![](pcb-tht/fertigung/render-oben.png) | ![](pcb/fertigung/render-schraeg.png) | ![](lochraster/layout-loetseite.png) |
+| ![](pcb-tht/fertigung/jlcpcb-oben.png) | ![](pcb/fertigung/render-schraeg.png) | ![](lochraster/layout-loetseite.png) |
 
 **Teile:** Alle bei **Reichelt**, den ESP32-C3 SuperMini z. B. bei Blinkyparts
 oder AliExpress. Stückliste mit Links:
