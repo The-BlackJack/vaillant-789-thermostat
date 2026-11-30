@@ -1,0 +1,186 @@
+blueprint:
+  name: Vaillant 7-8-9 Regler – Heizkörper
+  description: >
+    Verbindet den Vaillant-7-8-9-Regler (ESPHome) mit deinen
+    Heizkörperthermostaten – Marke egal.
+
+
+    **Was die Automation macht**
+
+    - schickt dem Regler laufend die größte Abweichung Soll − Ist aller
+      Heizkörper („Heizkörper-Anforderung“). Die Therme heizt in der
+      Betriebsart „Heizkörper-Anforderung“ nur, wenn ein Raum zu kalt ist.
+
+    - füllt die Raum-Plätze für die Raumseite des Displays
+      (Raum 1 = erstes Thermostat in der Liste, Raum 2 = zweites usw.).
+
+    - setzt Sollwerte, die am Regler per Drehrad oder „Abwesend (Eco)“
+      geändert werden, am richtigen Thermostat.
+
+    - sendet alle 5 Minuten einen Herzschlag. Bleibt er aus, schaltet der
+      Regler nach 15 Minuten in den Notbetrieb (regelt nach eigenem Fühler).
+
+
+    **Raumfühler (optional):** Liegt ein ausgewählter Temperatursensor im
+    selben Bereich wie ein Thermostat, gilt sein Wert als Ist-Temperatur
+    dieses Raums. Der Bereich ist auch der Name auf dem Display.
+
+
+    Pro Regler eine Automation anlegen. Die Option „Aktionen erlauben“ der
+    ESPHome-Integration wird dafür nicht gebraucht.
+  domain: automation
+  source_url: https://github.com/The-BlackJack/vaillant-789-thermostat/blob/main/blueprints/automation/vaillant_789_regler.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    regler_anforderung:
+      name: Regler – Heizkörper-Anforderung
+      description: Die Zahl „Heizkörper-Anforderung“ deines Reglers.
+      selector:
+        entity:
+          filter:
+            - integration: esphome
+              domain: number
+    regler_raeume:
+      name: Regler – Raum-Plätze
+      description: >
+        Die Texte „Raum 1“ … „Raum 4“ deines Reglers, in dieser Reihenfolge.
+        Weniger auswählen, wenn du weniger Plätze brauchst.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: esphome
+              domain: text
+    heizkoerper:
+      name: Heizkörperthermostate
+      description: >
+        Alle Thermostate, die Wärme anfordern dürfen. Die ersten Einträge
+        erscheinen auf den Raum-Plätzen des Displays.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: climate
+    raumfuehler:
+      name: Raumfühler (optional)
+      description: >
+        Externe Temperatursensoren. Zuordnung zum Thermostat über den
+        gleichen Bereich.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: sensor
+              device_class: temperature
+
+# queued statt restart: ein Sollwert-Ereignis vom Regler darf nicht von einer
+# gleichzeitig laufenden Neuberechnung abgebrochen werden. Die Berechnung selbst
+# ist kurz; ein Rückstau wird durch max begrenzt.
+mode: queued
+max: 10
+max_exceeded: silent
+
+variables:
+  anforderung_entity: !input regler_anforderung
+  raum_entities: !input regler_raeume
+  thermostate: !input heizkoerper
+  fuehler: !input raumfuehler
+
+triggers:
+  # ohne "to:", damit auch Ist-/Soll-Attribute auslösen
+  - trigger: state
+    entity_id: !input heizkoerper
+    id: rechnen
+  - trigger: state
+    entity_id: !input raumfuehler
+    id: rechnen
+  # Regler kommt (wieder) online
+  - trigger: state
+    entity_id: !input regler_anforderung
+    from: unavailable
+    id: herzschlag
+  - trigger: time_pattern
+    minutes: /5
+    id: herzschlag
+  - trigger: homeassistant
+    event: start
+    id: herzschlag
+  - trigger: event
+    event_type: esphome.vaillant_regler_sollwert
+    id: sollwert
+
+actions:
+  - choose:
+      # ---- Sollwert vom Regler an das Thermostat ----
+      - conditions:
+          - condition: trigger
+            id: sollwert
+          - condition: template
+            value_template: "{{ trigger.event.data.device_id == device_id(anforderung_entity) }}"
+        sequence:
+          - variables:
+              idx: "{{ trigger.event.data.kennung | int(0) }}"
+              temp: "{{ trigger.event.data.temperatur | float(none) }}"
+          - condition: template
+            value_template: "{{ 1 <= idx <= (thermostate | count) and temp is number }}"
+          - action: climate.set_temperature
+            target:
+              entity_id: "{{ thermostate[idx - 1] }}"
+            data:
+              temperature: "{{ temp }}"
+
+      # ---- Anforderung und Raum-Plätze an den Regler ----
+      - conditions:
+          - condition: trigger
+            id: [rechnen, herzschlag]
+        sequence:
+          - variables:
+              herz: "{{ trigger.id == 'herzschlag' }}"
+              daten: >-
+                {% set ns = namespace(m = -10, raeume = []) %}
+                {% for e in thermostate %}
+                  {% set bereich = area_id(e) %}
+                  {% set ns2 = namespace(ist = none) %}
+                  {% for f in fuehler %}
+                    {% if ns2.ist is none and bereich and area_id(f) == bereich and states(f) | is_number %}
+                      {% set ns2.ist = states(f) | float %}
+                    {% endif %}
+                  {% endfor %}
+                  {% set ist = ns2.ist if ns2.ist is not none else state_attr(e, 'current_temperature') | float(none) %}
+                  {% set soll = state_attr(e, 'temperature') | float(none) %}
+                  {% set modus = states(e) %}
+                  {% if modus not in ['off', 'unavailable', 'unknown'] and ist is not none and soll is not none %}
+                    {% set ns.m = [ns.m, soll - ist] | max %}
+                  {% endif %}
+                  {% set name = (area_name(e) or state_attr(e, 'friendly_name') or e) | replace(';', ',') %}
+                  {% set ns.raeume = ns.raeume + [
+                       name[:40] ~ ';' ~ (ist | round(1) if ist is not none else '') ~ ';'
+                       ~ (soll if soll is not none else '') ~ ';' ~ modus ~ ';' ~ loop.index ] %}
+                {% endfor %}
+                {{ {'m': ([ns.m, 10] | min) | round(2), 'raeume': ns.raeume} }}
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ herz or (states(anforderung_entity) | float(-99)) != daten.m }}
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: "{{ anforderung_entity }}"
+                data:
+                  value: "{{ daten.m }}"
+          - repeat:
+              for_each: "{{ raum_entities }}"
+              sequence:
+                - variables:
+                    text: "{{ daten.raeume[repeat.index - 1] if repeat.index <= (daten.raeume | count) else '-' }}"
+                - if:
+                    - condition: template
+                      value_template: "{{ herz or states(repeat.item) != text }}"
+                  then:
+                    - action: text.set_value
+                      target:
+                        entity_id: "{{ repeat.item }}"
+                      data:
+                        value: "{{ text }}"

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaillant 7-8-9 Regler flashen</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+  :root { --bg:#f6f7f9; --fg:#1d2330; --muted:#5b6472; --card:#fff; --line:#dde1e7; --accent:#c8102e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171c; --fg:#e8ebf0; --muted:#9aa3b2; --card:#1d2128; --line:#2d333d; --accent:#ff5a6e; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:680px; margin:0 auto; padding:32px 16px 48px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
+  ol { margin:0; padding-left:1.3em; }
+  li { margin:6px 0; }
+  code { background:var(--bg); padding:1px 5px; border-radius:4px; }
+  esp-web-install-button button[slot="activate"] {
+    background:var(--accent); color:#fff; border:0; border-radius:8px;
+    padding:12px 22px; font-size:1rem; font-weight:600; cursor:pointer; }
+  .warn { color:var(--muted); font-size:.92rem; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Vaillant 7-8-9 Regler</h1>
+  <p class="sub">Firmware direkt aus dem Browser auf den ESP32-C3 spielen – ohne Kompilieren.</p>
+
+  <div class="card">
+    <esp-web-install-button manifest="firmware/manifest.json">
+      <button slot="activate">Mit Browser flashen</button>
+      <span slot="unsupported">Dein Browser kann das nicht. Bitte Chrome oder Edge am Computer verwenden.</span>
+      <span slot="not-allowed">Die Seite muss über https geöffnet werden.</span>
+    </esp-web-install-button>
+  </div>
+
+  <div class="card">
+    <ol>
+      <li>ESP32-C3 SuperMini per USB-C an den Computer stecken (Datenkabel, kein reines Ladekabel).</li>
+      <li>„Mit Browser flashen“ klicken und den Port wählen (meist „USB JTAG/serial debug unit“).</li>
+      <li>Nach dem Flashen fragt der Assistent nach dem WLAN – eintragen, fertig.</li>
+      <li>Ohne USB-Verbindung: Hotspot <code>Vaillant-789 Fallback</code> wählen und im Browser <code>192.168.4.1</code> öffnen.</li>
+      <li>Home Assistant meldet danach ein neues ESPHome-Gerät – übernehmen.</li>
+    </ol>
+  </div>
+
+  <p class="warn">Weiter geht es in der <a href="https://github.com/The-BlackJack/vaillant-789-thermostat#readme">Anleitung</a>:
+    Blueprint importieren, kalibrieren. Spätere Versionen installierst du in Home Assistant über die Entität „Firmware“.</p>
+</main>
+</body>
+</html>

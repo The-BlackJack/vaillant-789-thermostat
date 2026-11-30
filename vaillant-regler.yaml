@@ -1,31 +1,47 @@
 # =====================================================================
-#  Vaillant 7-8-9 Wandthermostat  (ESP32-C3 + E-Paper + ESPHome)
-#  >>> RAUM-VERSION: arbeitet mit den Heizkoerperthermostaten aus Home Assistant <<<
-#  Raeume werden in HA per Label "Vaillant Heizkörper" ausgewaehlt (keine
-#  Firmware-Aenderung noetig), siehe homeassistant/README.md.
-#  Therme: Vaillant atmoTEC VCW 194/3-C-HL  (ersetzt calorMATIC 332)
-#  Sitzt am Platz des calorMATIC, versorgt sich aus Klemme 8/9.
-#  Gemessen: Kl.8-9 = 23,6 V | Kl.7 offen = 22 V | 17,8 V -> 82 °C Vorlauf
-#            keine Anforderung = 10,1 V
+#  Vaillant 7-8-9 Regler  (ESP32-C3 + E-Paper + ESPHome)  -  Firmware-Paket
+#
+#  Diese Datei enthaelt die komplette Regelung. Sie wird von
+#    vaillant-regler-factory.yaml  (Browser-Flasher, ohne Zugangsdaten)
+#    beispiel.yaml                 (eigener Build mit secrets.yaml)
+#  als Package eingebunden. Board und Pins lassen sich ueber die
+#  Substitutionen unten anpassen (in der einbindenden Datei ueberschreiben).
+#
+#  Home Assistant SCHIEBT die Daten (Blueprint
+#  blueprints/automation/vaillant_789_regler.yaml), die Firmware kennt
+#  keine HA-Entity-IDs:
+#    number "Heizkörper-Anforderung"  groesste Abweichung Soll-Ist (K), -10 = keine
+#    text   "Raum 1..4"               "Name;Ist;Soll;Modus;Kennung" oder "-"
+#    Ereignis esphome.vaillant_regler_sollwert  Sollwert vom Drehrad/Abwesend
 #
 #  Prinzip: ESP32-C3 -> PWM -> Optokoppler -> RC-Tiefpass -> OPV (x2,2)
 #           -> Diode -> Klemme 7 (zieht Klemme 7 auf die Sollspannung).
-#           Die Therme nimmt immer das Minimum aus Klemme 7 und ihrem
-#           Drehknopf -> Drehknopf = harte Obergrenze.
+#           Die Therme nimmt das Minimum aus Klemme 7 und ihrem Drehknopf.
 #  Ausfallsicher: ESP aus -> Optokoppler aus -> Therme heizt nach Drehknopf.
-#
-#  Pinbelegung ESP32-C3 SuperMini:
-#    GPIO3  PWM -> Optokoppler          GPIO8/9  I2C SDA/SCL (SHT31-D)
-#    GPIO4  E-Paper CLK                  GPIO21   Drehgeber A
-#    GPIO6  E-Paper DIN (MOSI)           GPIO20   Drehgeber B
-#    GPIO7  E-Paper CS                   GPIO0    Drehgeber Taster
-#    GPIO5  E-Paper DC                   GPIO10   E-Paper RST
-#    GPIO1  E-Paper BUSY
 # =====================================================================
 
 substitutions:
   name: vaillant-789
   friendly_name: Vaillant Thermostat
+  # Raum-Plaetze auf dem Display (1..4)
+  raum_plaetze: "4"
+  # Watchdog: so lange (Minuten) darf "Heizkörper-Anforderung" ohne neuen Wert
+  # bleiben, danach Notbetrieb (Regelung nach eigenem Raumfuehler)
+  watchdog_minuten: "15"
+  # Board und Pins (ESP32-C3 SuperMini)
+  board: esp32-c3-devkitm-1
+  pin_pwm: GPIO3        # PWM -> Optokoppler
+  pin_sda: GPIO8        # I2C SHT31-D
+  pin_scl: GPIO9
+  pin_epd_clk: GPIO4    # E-Paper
+  pin_epd_din: GPIO6
+  pin_epd_cs: GPIO7
+  pin_epd_dc: GPIO5
+  pin_epd_rst: GPIO10
+  pin_epd_busy: GPIO1
+  pin_enc_a: GPIO21     # Drehgeber
+  pin_enc_b: GPIO20
+  pin_taster: GPIO0     # Drehgeber-Taster
 
 esphome:
   name: ${name}
@@ -38,24 +54,18 @@ esphome:
       - component.update: epd
 
 esp32:
-  board: esp32-c3-devkitm-1
+  board: ${board}
   framework:
     type: esp-idf
 
 logger:
   hardware_uart: USB_SERIAL_JTAG
 
+# Schluessel/Passwoerter setzt die einbindende Datei (beispiel.yaml) bzw.
+# Home Assistant bei der Uebernahme (Factory-Build).
 api:
-  encryption:
-    key: !secret api_encryption_key
-
-ota:
-  - platform: esphome
-    password: !secret ota_password
 
 wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
   power_save_mode: light        # spart Strom an Klemme 8
   # ESP32-C3 SuperMini: schlecht abgestimmte Antenne, bei voller Sendeleistung
   # scheitert die Anmeldung ("Auth Expired"). 8.5 dB ist der uebliche Fix.
@@ -69,13 +79,13 @@ captive_portal:
 #  Busse
 # ---------------------------------------------------------------------
 i2c:
-  sda: GPIO8
-  scl: GPIO9
+  sda: ${pin_sda}
+  scl: ${pin_scl}
   frequency: 100kHz
 
 spi:
-  clk_pin: GPIO4
-  mosi_pin: GPIO6
+  clk_pin: ${pin_epd_clk}
+  mosi_pin: ${pin_epd_din}
 
 # ---------------------------------------------------------------------
 #  Ausgang an die Therme
@@ -85,7 +95,7 @@ output:
   # Signal umdreht -> Pegel 1.0 = hohe Spannung an Klemme 7.
   - platform: ledc
     id: pwm_789
-    pin: GPIO3
+    pin: ${pin_pwm}
     frequency: 500 Hz
     inverted: true
 
@@ -109,6 +119,16 @@ globals:
     type: float
     initial_value: '0.0'
   - id: hk_lokal
+    type: bool
+    initial_value: 'false'
+  # Letzter Wert von HA (NAN = noch keiner) und Zeitpunkt (millis) fuer den Watchdog
+  - id: hk_wert
+    type: float
+    initial_value: 'NAN'
+  - id: hk_last
+    type: uint32_t
+    initial_value: '0'
+  - id: hk_watchdog
     type: bool
     initial_value: 'false'
   # Bedienung: Seite (0 = Hauptseite, 1 = Raeume), gewaehlter Raum, letzte Bedienung
@@ -148,7 +168,7 @@ globals:
     restore_value: true
   - id: room_tgt
     type: std::array<float, 4>
-  # Raumdaten aus HA (sensor.vaillant_raum_1..4, Format "Name;Ist;Soll;Modus;climate.xyz")
+  # Raumdaten von HA (text "Raum 1..4", Format "Name;Ist;Soll;Modus;Kennung")
   - id: room_ok
     type: std::array<bool, 4>
   - id: room_aus
@@ -159,7 +179,7 @@ globals:
     type: std::array<float, 4>
   - id: room_name
     type: std::array<std::string, 4>
-  - id: room_eid
+  - id: room_kennung
     type: std::array<std::string, 4>
 
 # ---------------------------------------------------------------------
@@ -187,10 +207,10 @@ sensor:
     # Zaehlt er nur jede zweite Raste: 4; zaehlt er doppelt: 1.
     resolution: 2
     pin_a:
-      number: GPIO21
+      number: ${pin_enc_a}
       mode: INPUT_PULLUP
     pin_b:
-      number: GPIO20
+      number: ${pin_enc_b}
       mode: INPUT_PULLUP
     on_clockwise:
       - script.execute: {id: knob_step, delta: 0.5}
@@ -232,100 +252,58 @@ sensor:
     name: "WLAN-Signal"
     update_interval: 120s
 
-  # Groesste Abweichung Soll - Ist aller Heizkoerperthermostate (Template-Sensor in HA,
-  # siehe homeassistant/heizkoerper-anforderung.jinja). > 0 = ein Raum ist zu kalt.
-  - platform: homeassistant
-    id: hk_abw
-    entity_id: sensor.heizkorper_anforderung
-    internal: true
-    on_value: [script.execute: apply_output]
 
-
-text_sensor:
-  # Raeume aus Home Assistant (Template-Sensoren, siehe homeassistant/README.md)
-  - platform: homeassistant
+text:
+  # Eingaenge von HA (Blueprint): ein Platz pro Raum, "Name;Ist;Soll;Modus;Kennung"
+  # oder "-" (unbenutzt). Nicht im Flash gespeichert. Weniger Plaetze: raum_plaetze
+  # verkleinern; die ueberzaehligen Entitaeten bleiben dann einfach unbenutzt.
+  - platform: template
     id: raum_1
-    entity_id: sensor.vaillant_raum_1
-    internal: true
+    name: "Raum 1"
+    mode: text
+    max_length: 255
+    optimistic: true
+    initial_value: "-"
+    entity_category: diagnostic
     on_value:
-      - lambda: |-
-          // "Name;Ist;Soll;Modus;climate.xyz" zerlegen (leer/"-" = Platz unbenutzt)
-          std::string f[5]; int k = 0; size_t st = 0;
-          for (size_t q = 0; q <= x.size() && k < 5; q++)
-            if (q == x.size() || x[q] == ';') { f[k++] = x.substr(st, q - st); st = q + 1; }
-          bool ok = (k == 5) && f[4].rfind("climate.", 0) == 0;
-          id(room_ok)[0] = ok;
-          if (ok) {
-            id(room_name)[0] = f[0];
-            id(room_ist)[0]  = f[1].empty() ? NAN : atof(f[1].c_str());
-            id(room_soll)[0] = f[2].empty() ? NAN : atof(f[2].c_str());
-            id(room_aus)[0]  = (f[3] == "off");
-            id(room_eid)[0]  = f[4];
-          }
-  - platform: homeassistant
+      - script.execute: {id: raum_lesen, i: 0, s: !lambda return x;}
+  - platform: template
     id: raum_2
-    entity_id: sensor.vaillant_raum_2
-    internal: true
+    name: "Raum 2"
+    mode: text
+    max_length: 255
+    optimistic: true
+    initial_value: "-"
+    entity_category: diagnostic
     on_value:
-      - lambda: |-
-          // "Name;Ist;Soll;Modus;climate.xyz" zerlegen (leer/"-" = Platz unbenutzt)
-          std::string f[5]; int k = 0; size_t st = 0;
-          for (size_t q = 0; q <= x.size() && k < 5; q++)
-            if (q == x.size() || x[q] == ';') { f[k++] = x.substr(st, q - st); st = q + 1; }
-          bool ok = (k == 5) && f[4].rfind("climate.", 0) == 0;
-          id(room_ok)[1] = ok;
-          if (ok) {
-            id(room_name)[1] = f[0];
-            id(room_ist)[1]  = f[1].empty() ? NAN : atof(f[1].c_str());
-            id(room_soll)[1] = f[2].empty() ? NAN : atof(f[2].c_str());
-            id(room_aus)[1]  = (f[3] == "off");
-            id(room_eid)[1]  = f[4];
-          }
-  - platform: homeassistant
+      - script.execute: {id: raum_lesen, i: 1, s: !lambda return x;}
+  - platform: template
     id: raum_3
-    entity_id: sensor.vaillant_raum_3
-    internal: true
+    name: "Raum 3"
+    mode: text
+    max_length: 255
+    optimistic: true
+    initial_value: "-"
+    entity_category: diagnostic
     on_value:
-      - lambda: |-
-          // "Name;Ist;Soll;Modus;climate.xyz" zerlegen (leer/"-" = Platz unbenutzt)
-          std::string f[5]; int k = 0; size_t st = 0;
-          for (size_t q = 0; q <= x.size() && k < 5; q++)
-            if (q == x.size() || x[q] == ';') { f[k++] = x.substr(st, q - st); st = q + 1; }
-          bool ok = (k == 5) && f[4].rfind("climate.", 0) == 0;
-          id(room_ok)[2] = ok;
-          if (ok) {
-            id(room_name)[2] = f[0];
-            id(room_ist)[2]  = f[1].empty() ? NAN : atof(f[1].c_str());
-            id(room_soll)[2] = f[2].empty() ? NAN : atof(f[2].c_str());
-            id(room_aus)[2]  = (f[3] == "off");
-            id(room_eid)[2]  = f[4];
-          }
-  - platform: homeassistant
+      - script.execute: {id: raum_lesen, i: 2, s: !lambda return x;}
+  - platform: template
     id: raum_4
-    entity_id: sensor.vaillant_raum_4
-    internal: true
+    name: "Raum 4"
+    mode: text
+    max_length: 255
+    optimistic: true
+    initial_value: "-"
+    entity_category: diagnostic
     on_value:
-      - lambda: |-
-          // "Name;Ist;Soll;Modus;climate.xyz" zerlegen (leer/"-" = Platz unbenutzt)
-          std::string f[5]; int k = 0; size_t st = 0;
-          for (size_t q = 0; q <= x.size() && k < 5; q++)
-            if (q == x.size() || x[q] == ';') { f[k++] = x.substr(st, q - st); st = q + 1; }
-          bool ok = (k == 5) && f[4].rfind("climate.", 0) == 0;
-          id(room_ok)[3] = ok;
-          if (ok) {
-            id(room_name)[3] = f[0];
-            id(room_ist)[3]  = f[1].empty() ? NAN : atof(f[1].c_str());
-            id(room_soll)[3] = f[2].empty() ? NAN : atof(f[2].c_str());
-            id(room_aus)[3]  = (f[3] == "off");
-            id(room_eid)[3]  = f[4];
-          }
+      - script.execute: {id: raum_lesen, i: 3, s: !lambda return x;}
 
 binary_sensor:
   - platform: gpio
     id: drehgeber_taste
     internal: true
     pin:
-      number: GPIO0
+      number: ${pin_taster}
       mode: INPUT_PULLUP
       inverted: true
     on_multi_click:
@@ -354,8 +332,8 @@ binary_sensor:
           - lambda: |-
               id(last_input) = millis();
               if (id(page) == 1) {
-                for (int j = 1; j <= 4; j++) {
-                  int c = (id(sel_room) + j) % 4;
+                for (int j = 1; j <= ${raum_plaetze}; j++) {
+                  int c = (id(sel_room) + j) % ${raum_plaetze};
                   if (id(room_ok)[c]) { id(sel_room) = c; break; }
                 }
               } else {
@@ -438,6 +416,26 @@ select:
       - script.execute: disp_refresh
 
 number:
+  # Eingang von HA (Blueprint): groesste Abweichung Soll - Ist aller Heizkoerper.
+  # > 0 = ein Raum ist zu kalt, -10 = keiner fordert an. Nicht im Flash gespeichert.
+  - platform: template
+    id: hk_abw
+    name: "Heizkörper-Anforderung"
+    icon: mdi:radiator
+    unit_of_measurement: "K"
+    min_value: -10
+    max_value: 10
+    step: 0.01
+    mode: box
+    optimistic: true
+    entity_category: diagnostic
+    set_action:
+      - lambda: |-
+          id(hk_wert) = x;
+          id(hk_last) = millis();
+          if (id(hk_last) == 0) id(hk_last) = 1;
+      - script.execute: apply_output
+
   - platform: template
     id: eco_temp
     name: "Eco-Temperatur"
@@ -662,10 +660,10 @@ font:
 display:
   - platform: waveshare_epaper
     id: epd
-    cs_pin: GPIO7
-    dc_pin: GPIO5
-    reset_pin: GPIO10
-    busy_pin: GPIO1
+    cs_pin: ${pin_epd_cs}
+    dc_pin: ${pin_epd_dc}
+    reset_pin: ${pin_epd_rst}
+    busy_pin: ${pin_epd_busy}
     model: 2.90inv2-r2         # Waveshare 2.9" V2; mit 2.90inv2 wurden Teil-Updates grieselig
     rotation: 270
     full_update_every: 30      # alle 30 Teil-Updates einmal komplett (gegen Geisterbilder)
@@ -677,7 +675,7 @@ display:
       // ================= Seite 2: Raeume =================
       if (id(page) == 1) {
         int zeile = 0;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < ${raum_plaetze}; i++) {
           if (!id(room_ok)[i]) continue;
           int y = 2 + (zeile++) * 25;
           bool sel = (i == id(sel_room));
@@ -697,7 +695,7 @@ display:
           else if (isnan(s)) it.print(290, y, id(f_mid), fg, TextAlign::TOP_RIGHT, "--");
           else it.printf(290, y, id(f_mid), fg, TextAlign::TOP_RIGHT, ">%.1f°", s);
         }
-        if (zeile == 0) it.print(6, 30, id(f_small), "Keine Räume - Label in HA setzen");
+        if (zeile == 0) it.print(6, 30, id(f_small), "Keine Räume - Blueprint in HA einrichten");
         it.line(0, 104, 296, 104);
         it.print(6, 108, id(f_small), "Drehen: Soll | Taste: Raum | 2x: zurück");
         return;
@@ -783,6 +781,28 @@ interval:
           }
 
 script:
+  # Raum-Text "Name;Ist;Soll;Modus;Kennung" in die Arrays zerlegen ("-" = Platz frei)
+  - id: raum_lesen
+    parameters:
+      i: int
+      s: std::string
+    then:
+      - lambda: |-
+          if (i < 0 || i >= ${raum_plaetze} || i >= 4) return;
+          std::string f[5]; int k = 0; size_t st = 0;
+          for (size_t q = 0; q <= s.size() && k < 5; q++)
+            if (q == s.size() || s[q] == ';') { f[k++] = s.substr(st, q - st); st = q + 1; }
+          bool ok = (k == 5) && !f[4].empty();
+          id(room_ok)[i] = ok;
+          if (ok) {
+            id(room_name)[i] = f[0];
+            id(room_ist)[i]  = f[1].empty() ? NAN : atof(f[1].c_str());
+            id(room_soll)[i] = f[2].empty() ? NAN : atof(f[2].c_str());
+            id(room_aus)[i]  = (f[3] == "off");
+            id(room_kennung)[i] = f[4];
+          }
+      - script.execute: disp_refresh
+
   # Ein Schritt am Drehrad
   - id: knob_step
     parameters:
@@ -822,7 +842,7 @@ script:
     then:
       - delay: 1500ms
       - lambda: |-
-          for (int i = 0; i < 4; i++) {
+          for (int i = 0; i < ${raum_plaetze}; i++) {
             float soll = id(room_soll)[i];
             bool ziel = id(room_ok)[i] && !id(room_aus)[i] && (id(pend_room) < 0 || id(pend_room) == i);
             id(room_tgt)[i] = (ziel && !isnan(soll))
@@ -836,14 +856,14 @@ script:
     then:
       - lambda: |-
           if (!id(eco_an)) {
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < ${raum_plaetze}; i++) {
               bool ok = id(room_ok)[i] && !id(room_aus)[i] && !isnan(id(room_soll)[i]);
               id(eco_prev)[i] = ok ? id(room_soll)[i] : NAN;
               id(room_tgt)[i] = ok ? id(eco_temp).state : NAN;
             }
             id(eco_an) = true;
           } else {
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < ${raum_plaetze}; i++)
               id(room_tgt)[i] = id(room_ok)[i] ? id(eco_prev)[i] : NAN;
             id(eco_an) = false;
           }
@@ -851,25 +871,26 @@ script:
       - script.execute: send_targets
       - script.execute: disp_refresh
 
-  # room_tgt[] an die Heizkoerperthermostate senden (NAN = Raum auslassen)
+  # room_tgt[] als Ereignis an HA melden (NAN = Raum auslassen). Das Blueprint
+  # setzt daraufhin den Sollwert am Thermostat mit dieser Kennung. HA haengt die
+  # device_id des Reglers automatisch an; "Aktionen erlauben" ist nicht noetig.
   - id: send_targets
     mode: queued
     then:
       - repeat:
-          count: 4
+          count: ${raum_plaetze}
           then:
             - if:
                 condition:
                   lambda: 'return id(room_ok)[iteration] && !isnan(id(room_tgt)[iteration]);'
                 then:
-                  - homeassistant.action:
-                      action: climate.set_temperature
-                      data_template:
-                        entity_id: "{{ e }}"
-                        temperature: "{{ t }}"
-                      variables:
-                        e: 'return id(room_eid)[iteration];'
-                        t: 'return str_sprintf("%.1f", id(room_tgt)[iteration]);'
+                  - homeassistant.event:
+                      event: esphome.vaillant_regler_sollwert
+                      data:
+                        device_name: !lambda 'return App.get_name();'
+                        slot: !lambda 'return to_string(iteration + 1);'
+                        kennung: !lambda 'return id(room_kennung)[iteration];'
+                        temperatur: !lambda 'return str_sprintf("%.1f", id(room_tgt)[iteration]);'
       - script.execute: disp_refresh
 
   # Display 2 s nach der letzten Bedienung neu zeichnen (schont das E-Paper)
@@ -898,9 +919,15 @@ script:
 
           // Heizkoerper-Anforderung: nur heizen, wenn ein Heizkoerper zu kalt ist.
           // Ohne Verbindung zu HA (oder ohne Wert) -> wie Raumregelung (m = 1).
+          // Watchdog: kommt ${watchdog_minuten} min kein neuer Wert -> Notbetrieb
+          // melden (geregelt wird dann ebenfalls nach dem eigenen Raumfuehler).
           id(hk_lokal) = false;
+          id(hk_watchdog) = false;
           if (m == 4) {
-            float d = id(hk_abw).state;
+            const uint32_t wd_ms = ${watchdog_minuten}UL * 60000UL;
+            bool alt = (millis() - id(hk_last)) > wd_ms;   // hk_last = 0: ab Start gezaehlt
+            id(hk_watchdog) = alt;
+            float d = alt ? NAN : id(hk_wert);
             if (!api::global_api_server->is_connected() || isnan(d)) {
               id(hk_lokal) = true;
               id(hk_an) = false;
@@ -960,4 +987,4 @@ script:
           id(s_pegel).publish_state(level * 100.0f);
           bool hk = idx.has_value() && *idx == 4 && !id(hk_lokal);
           id(s_waermebedarf).publish_state((hk ? id(hk_bedarf) : id(pid_demand)) * 100.0f);
-          id(s_notbetrieb).publish_state(fallback);
+          id(s_notbetrieb).publish_state(fallback || id(hk_watchdog));

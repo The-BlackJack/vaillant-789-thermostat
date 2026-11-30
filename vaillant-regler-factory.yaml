@@ -1,0 +1,44 @@
+# =====================================================================
+#  Vaillant 7-8-9 Regler - Factory-Build fuer den Browser-Flasher
+#
+#  Enthaelt KEINE Zugangsdaten. Nach dem Flashen:
+#    1. WLAN einrichten: direkt im Browser-Flasher (USB, Improv) oder ueber
+#       den Hotspot "Vaillant-789 Fallback" (Captive Portal, 192.168.4.1)
+#    2. Home Assistant findet das Geraet automatisch (ESPHome-Integration)
+#  Spaetere Versionen kommen ueber die Update-Entitaet "Firmware" in HA.
+# =====================================================================
+
+substitutions:
+  name: vaillant-789
+  friendly_name: Vaillant Thermostat
+  projekt_version: "2.0.0"
+
+packages:
+  regler: !include vaillant-regler.yaml
+
+esphome:
+  # mehrere Geraete im Netz: Name bekommt die letzten MAC-Stellen angehaengt
+  name_add_mac_suffix: true
+  project:
+    name: the-blackjack.vaillant-789-regler
+    version: ${projekt_version}
+
+# Geraet ist im ESPHome-Dashboard "uebernehmbar"
+dashboard_import:
+  package_import_url: github://The-BlackJack/vaillant-789-thermostat/vaillant-regler-factory.yaml@main
+  import_full_config: false
+
+# ohne Passwort: Home Assistant/ESPHome-Dashboard setzt bei der Uebernahme einen Schluessel
+ota:
+  - platform: esphome
+  - platform: http_request
+
+http_request:
+
+update:
+  - platform: http_request
+    name: Firmware
+    source: https://the-blackjack.github.io/vaillant-789-thermostat/firmware/manifest.json
+
+# WLAN-Einrichtung per USB aus dem Browser-Flasher
+improv_serial:

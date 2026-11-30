@@ -1,0 +1,106 @@
+# Dashboard-Abschnitt fuer den Vaillant 7-8-9 Regler (Sections-View)
+#
+# Einfuegen: Dashboard bearbeiten -> Abschnitt hinzufuegen -> ⋮ -> "Im Code-Editor
+# bearbeiten" -> alles ersetzen. Danach "vaillant_thermostat" ueberall durch den
+# Namen deines Geraets ersetzen (steht in den Entitaets-IDs, z. B.
+# select.vaillant_thermostat_betriebsart). Nutzt nur Entitaeten der Firmware.
+type: grid
+cards:
+  - type: heading
+    heading: Heizung
+    heading_style: title
+    icon: mdi:water-boiler
+    badges:
+      - type: entity
+        entity: binary_sensor.vaillant_thermostat_status
+        show_state: true
+        show_icon: true
+      - type: entity
+        entity: binary_sensor.vaillant_thermostat_notbetrieb_aktiv
+        name: Notbetrieb
+        color: red
+        show_state: true
+        show_icon: true
+        visibility:
+          - condition: state
+            entity: binary_sensor.vaillant_thermostat_notbetrieb_aktiv
+            state: "on"
+
+  # Betriebsart nur anzeigen (Aendern ueber die Geraeteseite)
+  - type: tile
+    entity: select.vaillant_thermostat_betriebsart
+    name: Betriebsart
+    tap_action:
+      action: none
+    grid_options:
+      columns: 12
+
+  # Eigener Raumfuehler: nur in Betriebsart "Raumregelung" sinnvoll
+  - type: tile
+    entity: climate.vaillant_thermostat_heizung
+    name: Therme
+    features:
+      - type: target-temperature
+    visibility:
+      - condition: state
+        entity: select.vaillant_thermostat_betriebsart
+        state: Raumregelung
+    grid_options:
+      columns: 12
+
+  - type: tile
+    entity: sensor.vaillant_thermostat_vorlauf_soll_aktiv
+    name: Vorlauf-Soll
+    features:
+      - type: trend-graph
+        hours_to_show: 24
+    grid_options:
+      columns: 6
+      rows: 2
+
+  - type: tile
+    entity: sensor.vaillant_thermostat_warmebedarf_pid
+    name: Wärmebedarf
+    features:
+      - type: bar-gauge
+    grid_options:
+      columns: 6
+      rows: 2
+
+  - type: tile
+    entity: switch.vaillant_thermostat_abwesend_eco
+    name: Abwesend (Eco)
+    features:
+      - type: toggle
+    grid_options:
+      columns: 12
+
+  # Liest nur die Raum-Texte des Reglers ("Name;Ist;Soll;Modus;Kennung")
+  - type: markdown
+    title: Heizkörper
+    content: |-
+      {% set ns = namespace(an = [], ok = []) %}
+      {% for n in range(1, 5) %}
+        {% set t = states('text.vaillant_thermostat_raum_' ~ n) %}
+        {% set f = t.split(';') %}
+        {% if f | count == 5 %}
+          {% set ist = f[1] | float(none) %}
+          {% set soll = f[2] | float(none) %}
+          {% if f[3] != 'off' and ist is not none and soll is not none and soll > ist %}
+            {% set ns.an = ns.an + ['**' ~ f[0] ~ '** ' ~ ist ~ ' → ' ~ soll ~ ' °C'] %}
+          {% else %}
+            {% set ns.ok = ns.ok + [f[0]] %}
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+      {% if ns.an %}🔥 Fordern Wärme an:
+      {% for z in ns.an %}
+      - {{ z }}
+      {% endfor %}
+      {% else %}Kein Heizkörper fordert Wärme an.
+      {% endif %}
+      {% if ns.ok %}
+
+      Zufrieden: {{ ns.ok | join(', ') }}{% endif %}
+    grid_options:
+      columns: 12

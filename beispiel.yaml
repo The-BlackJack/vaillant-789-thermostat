@@ -1,0 +1,27 @@
+# =====================================================================
+#  Vaillant 7-8-9 Regler - eigener Build mit festen Zugangsdaten
+#
+#  Fuer alle, die selbst kompilieren (ESPHome Device Builder oder CLI):
+#    secrets.example.yaml nach secrets.yaml kopieren und ausfuellen, dann
+#      esphome run beispiel.yaml
+#  Board/Pins bei Bedarf hier unter substitutions ueberschreiben.
+# =====================================================================
+
+substitutions:
+  name: vaillant-789
+  friendly_name: Vaillant Thermostat
+
+packages:
+  regler: !include vaillant-regler.yaml
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password

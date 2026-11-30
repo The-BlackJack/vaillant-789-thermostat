@@ -1,0 +1,70 @@
+# Baut die Factory-Firmware und veroeffentlicht den Browser-Flasher (GitHub Pages).
+# Ausloeser: Tag "v*" (z. B. v2.0.0) -> zusaetzlich Release mit .factory.bin/.ota.bin.
+# Einmalig noetig: Repo -> Settings -> Pages -> Source = "GitHub Actions".
+name: Firmware
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version bestimmen
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0-dev.${GITHUB_SHA::7}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - uses: esphome/build-action@v7.0.0
+        id: esphome-build
+        with:
+          yaml-file: vaillant-regler-factory.yaml
+          version: "2026.11.0"
+          complete-manifest: true
+          substitutions: |
+            projekt_version=${{ steps.ver.outputs.version }}
+          release-summary: "Vaillant 7-8-9 Regler ${{ steps.ver.outputs.version }}"
+          release-url: https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md
+
+      - name: Seite zusammenstellen
+        run: |
+          mkdir -p site/firmware
+          cp -r docs/. site/
+          cp -r "${{ steps.esphome-build.outputs.name }}/." site/firmware/
+          ls -R site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ steps.esphome-build.outputs.name }}/*.factory.bin
+            ${{ steps.esphome-build.outputs.name }}/*.ota.bin
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

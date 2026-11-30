@@ -1,59 +1,51 @@
 # Vaillant 7-8-9 Smart-Home-Thermostat für Home Assistant (ESPHome)
 
 **Smart Home für alte Vaillant-Thermen:** Ein selbst gebautes WLAN-Wandthermostat
-für **Vaillant-Gasthermen ohne eBUS**. Die Heizung erscheint in **Home Assistant**
-als ganz normales Thermostat, mit Raumtemperatur, Zeitplänen, Automationen,
-App-Steuerung und Sprachassistent. Vor Ort gibt es ein E-Paper-Display und einen
-Drehknopf. Das Thermostat
-ersetzt den alten Raumregler (hier einen **calorMATIC 332**) an seinem Platz an
-der Wand. Die Therme wird stufenlos über die analoge **7-8-9-Schnittstelle**
-gesteuert, eingebunden ist alles per **ESPHome in Home Assistant**.
+für **Vaillant-Gasthermen ohne eBUS**. Es ersetzt den alten Raumregler (hier einen
+**calorMATIC 332**) an seinem Platz an der Wand und steuert die Therme stufenlos
+über die analoge **7-8-9-Schnittstelle**. In **Home Assistant** erscheint es als
+ESPHome-Gerät mit Thermostat, Betriebsarten und Abwesend-Modus. Mit smarten
+Heizkörperthermostaten (beliebige Marke) heizt die Therme nur, wenn ein Raum
+wirklich Wärme braucht. Vor Ort gibt es ein E-Paper-Display und einen Drehknopf.
+
+**Nachbau ohne Programmieren:** Firmware im Browser flashen, WLAN im Browser
+eintragen, in Home Assistant übernehmen, ein Blueprint importieren, kalibrieren.
 
 ![Platine (THT-Version)](pcb-tht/fertigung/render-schraeg.png)
 
 *English summary:* A DIY room thermostat for Vaillant gas boilers with the analog
 7-8-9 interface (no eBUS). An ESP32-C3 drives terminal 7 through an optocoupler,
-RC filter and op-amp; supply comes from terminal 8. It has an e-paper display,
-a rotary encoder and an SHT3x/SHT4x sensor, runs ESPHome with PID room control,
-and integrates with Home Assistant. KiCad files, Gerbers, a perfboard layout,
-3D-printable enclosure (OpenSCAD) and firmware are included. Documentation is in German.
-
-> [!WARNING]
-> **Nachbau auf eigene Gefahr.** Du arbeitest an einer Gasheizung. Die
-> 7-8-9-Klemmen führen Kleinspannung (ca. 24 V), trotzdem gilt:
-> - Die Therme vorher stromlos schalten.
-> - Nur die Klemmen des Raumreglers anfassen.
-> - Bei Unsicherheit eine Fachkraft fragen.
->
-> Ein Fehler in der Steuerung kann die Heizung abschalten oder heißer laufen
-> lassen. Der Drehknopf an der Therme bleibt in jedem Fall die obere Grenze.
-> **Projektstand:** Schaltung, Platine und Firmware sind entworfen und
-> geprüft (ERC/DRC fehlerfrei, Firmware-YAML syntaktisch geprüft), aber
-> **noch nicht als fertiges Gerät im Betrieb getestet.** Erfahrungen und
-> Korrekturen sind willkommen (Issues / Pull Requests).
+RC filter and op-amp; supply comes from terminal 8. E-paper display, rotary
+encoder, SHT3x/SHT4x sensor, ESPHome with PID room control. A Home Assistant
+blueprint connects any brand of radiator thermostats. Browser flasher, KiCad
+files, Gerbers, perfboard layout and a 3D-printable enclosure are included.
+Documentation is in German.
 
 ---
 
 ## Inhalt
 
-- [Wie funktioniert die 7-8-9-Schnittstelle?](#wie-funktioniert-die-7-8-9-schnittstelle)
-- [Schaltung](#schaltung)
-- [Funktionen der Firmware](#funktionen-der-firmware)
-- [Drei Hardware-Varianten](#drei-hardware-varianten)
-- [Teile](#teile)
-- [Gehäuse (3D-Druck)](#gehäuse-3d-druck)
-- [Aufbau und Inbetriebnahme](#aufbau-und-inbetriebnahme)
-- [Kalibrierung](#kalibrierung)
-- [Ordnerstruktur](#ordnerstruktur)
-- [Offene Punkte](#offene-punkte)
-- [Lizenz](#lizenz)
+1. [Passt das zu meiner Therme?](#1-passt-das-zu-meiner-therme)
+2. [Sicherheit und Haftung](#2-sicherheit-und-haftung)
+3. [Platine bestellen und bestücken](#3-platine-bestellen-und-bestücken)
+4. [Firmware flashen und WLAN einrichten](#4-firmware-flashen-und-wlan-einrichten)
+5. [In Home Assistant übernehmen](#5-in-home-assistant-übernehmen)
+6. [Blueprint importieren und Thermostate auswählen](#6-blueprint-importieren-und-thermostate-auswählen)
+7. [Kalibrieren](#7-kalibrieren)
+8. [Betriebsarten und Bedienung](#8-betriebsarten-und-bedienung)
+9. [Dashboard-Karte einfügen](#9-dashboard-karte-einfügen)
+10. [Fehlersuche](#10-fehlersuche)
+
+Anhang: [Schaltung](#schaltung) · [Gehäuse](#gehäuse-3d-druck) ·
+[Selbst kompilieren](#selbst-kompilieren) · [Ordnerstruktur](#ordnerstruktur) ·
+[Lizenz](#lizenz)
 
 ---
 
-## Wie funktioniert die 7-8-9-Schnittstelle?
+## 1. Passt das zu meiner Therme?
 
-Ältere Vaillant-Thermen (hier eine **atmoTEC VCW 194/3-C-HL**) haben drei
-Klemmen für einen stetigen Raumregler:
+Das Projekt ist für **Vaillant-Thermen mit analoger 7-8-9-Schnittstelle**, also
+mit den drei Klemmen für einen stetigen Raumregler:
 
 | Klemme | Bedeutung |
 | --- | --- |
@@ -61,22 +53,218 @@ Klemmen für einen stetigen Raumregler:
 | **8** | Versorgung für den Regler (ca. 24 V) |
 | **9** | Masse |
 
-Der Regler **zieht Klemme 7 herunter**. Je niedriger die Spannung, desto
-niedriger die Vorlauftemperatur. Unter etwa 10 V ist die Heizung aus. Die Therme
-nimmt immer das **Minimum** aus Klemme 7 und ihrem eigenen Drehknopf, der Knopf
-ist also eine harte Obergrenze.
+- **Passt:** Geräte, an denen ein analoger Regler wie calorMATIC 330/332 an
+  7-8-9 hängt. **Getestet** an einer atmoTEC VCW 194/3-C-HL mit calorMATIC 332.
+- **Passt nicht:** Thermen, die nur **eBUS** haben (Klemmen „BUS“, Regler wie
+  calorMATIC 350/430/470, VRC 700), und reine Ein/Aus-Kontakte (Klemmen 3-4).
+  Für eBUS gibt es eigene Projekte (z. B. ebusd).
+
+**So funktioniert es:** Der Regler zieht Klemme 7 herunter. Je niedriger die
+Spannung, desto niedriger die Vorlauftemperatur. Unter etwa 10 V ist die
+Heizung aus. Die Therme nimmt immer das **Minimum** aus Klemme 7 und ihrem
+eigenen Drehknopf, der Knopf bleibt also eine harte Obergrenze.
 
 An meiner Therme gemessen:
 
 | Messung | Wert |
 | --- | --- |
-| Klemme 8 gegen 9 | 23,6 V (unter 24 mA Last kein relevanter Abfall) |
+| Klemme 8 gegen 9 | 23,6 V |
 | Klemme 7 offen (kein Regler) | 22 V |
 | Klemme 7, keine Wärmeanforderung | 10,1 V |
-| Klemme 7, volle Anforderung | 17,8 V → 82 °C Vorlauf (Drehknopf voll auf) |
+| Kennlinie (Sollwert laut Diagnose d.09) | 11,2 V → 25 °C · 13,2 V → 44 °C · 15,6 V → 71 °C · 16,0 V → 77 °C |
 
-Andere Thermen können abweichen. Deshalb gibt es in der Firmware eine
-[Kalibrierung](#kalibrierung).
+Andere Thermen weichen ab. Deshalb wird jedes Gerät [kalibriert](#7-kalibrieren).
+
+## 2. Sicherheit und Haftung
+
+> [!WARNING]
+> **Nachbau auf eigene Gefahr.** Du arbeitest an einer Gasheizung.
+> - Die 7-8-9-Klemmen führen Kleinspannung (ca. 24 V). Trotzdem: **Therme
+>   stromlos schalten**, bevor du Klemmen löst oder anschließt.
+> - Nur die Klemmen des Raumreglers anfassen, nichts im Gerät verändern.
+> - Ein Eingriff kann die **Herstellergarantie** berühren. Bei Unsicherheit eine
+>   Fachkraft fragen.
+> - Ein Fehler in der Steuerung kann die Heizung abschalten oder heißer laufen
+>   lassen. Der Drehknopf an der Therme bleibt immer die obere Grenze.
+
+**Eingebaute Sicherungen:**
+- **Fail-safe in der Hardware:** Fällt der ESP aus (kein Strom, abgestürzt,
+  noch nicht geflasht), sperrt der Optokoppler. Klemme 7 bleibt bei etwa 20 V,
+  und die Therme heizt nach ihrem eigenen Drehknopf.
+- **Notbetrieb in der Firmware:** Fällt der eigene Raumfühler aus, fährt der
+  Regler eine feste Vorlauftemperatur („Notbetrieb Vorlauf“, 45 °C). Bekommt er
+  in der Betriebsart „Heizkörper-Anforderung“ 15 Minuten lang keine Daten aus
+  Home Assistant, meldet er „Notbetrieb aktiv“ und regelt nach dem eigenen
+  Raumfühler weiter.
+
+## 3. Platine bestellen und bestücken
+
+Die Schaltung ist in allen drei Varianten gleich ([Schaltplan](#schaltung)):
+
+| Variante | Ordner | Beschreibung |
+| --- | --- | --- |
+| **A – Platine zum Selbstlöten (empfohlen)** | [`pcb-tht/`](pcb-tht/) | Nur die Leiterplatte bei JLCPCB o. ä. fertigen lassen (Gerber-ZIP liegt bei). Alle Bauteile bedrahtet, nur zwei Kondensatoren als SMD 1210 mit Handlöt-Pads. **Aufgebaut und im Betrieb.** |
+| B – Platine mit SMD-Bestückung | [`pcb/`](pcb/) | Komplett bei JLCPCB bestückt (BOM/CPL im JLCPCB-Format). Bequemer, aber teurer. |
+| C – Lochraster | [`lochraster/`](lochraster/) | 70 × 50 mm Lochrasterplatine mit Bestückungs- und Verdrahtungsplan. Ein Skript prüft alle Verbindungen. |
+
+| THT-Platine (oben) | SMD-Variante | Lochraster (Lötseite) |
+| --- | --- | --- |
+| ![](pcb-tht/fertigung/render-oben.png) | ![](pcb/fertigung/render-schraeg.png) | ![](lochraster/layout-loetseite.png) |
+
+**Teile:** Alle bei **Reichelt**, den ESP32-C3 SuperMini z. B. bei Blinkyparts
+oder AliExpress. Stückliste mit Links:
+[lochraster/README.md → Einkaufsliste](lochraster/README.md#einkaufsliste)
+(für Variante A ohne Lochrasterplatine und Silberdraht). Kosten Ende 2026: etwa
+55 € bei Reichelt, ca. 5 € für den ESP, ein paar Euro für 5 Leiterplatten.
+
+**Bestücken und prüfen:**
+1. Einbaurichtungen stehen in [pcb-tht/README.md](pcb-tht/README.md) bzw.
+   [lochraster/README.md](lochraster/README.md).
+2. **Ohne Therme testen:** etwa 24 V an Klemme 8/9 (Labornetzteil, Strom auf
+   100 mA begrenzen). Erwartet: +V ca. 23 V, +9V 9 V, 5 V am ESP.
+3. **Peripherie anschließen:**
+
+   | Teil | Anschlüsse |
+   | --- | --- |
+   | E-Paper Waveshare 2,9" V2 (8-polig) | DIN GPIO6, CLK GPIO4, CS GPIO7, DC GPIO5, RST GPIO10, BUSY GPIO1 |
+   | Sensor SHT31-D | SDA GPIO8, SCL GPIO9 – **nach Beschriftung verdrahten, nicht nach Position** |
+   | Drehgeber EC11 mit Taster | A GPIO21, B GPIO20, Taster GPIO0 |
+
+   Ein falsch angeschlossener Sensor kann den Start des ESP verhindern (GPIO8/9
+   sind Boot-Pins). Die Therme heizt dann nach Drehknopf (Fail-safe).
+
+## 4. Firmware flashen und WLAN einrichten
+
+1. **Browser-Flasher öffnen:**
+   **https://the-blackjack.github.io/vaillant-789-thermostat/**
+   (Chrome oder Edge am Computer).
+2. ESP32-C3 per USB-C anstecken, **„Mit Browser flashen“** klicken, den Port
+   wählen (meist „USB JTAG/serial debug unit“).
+3. Nach dem Flashen fragt der Assistent nach dem **WLAN**. Eintragen, fertig.
+4. Alternativ ohne USB: Mit dem Handy den Hotspot **`Vaillant-789 Fallback`**
+   wählen, im Browser `192.168.4.1` öffnen und das WLAN eintragen.
+
+Spätere Versionen installierst du direkt in Home Assistant über die
+Update-Entität **„Firmware“** des Geräts.
+
+## 5. In Home Assistant übernehmen
+
+1. Home Assistant meldet unter *Einstellungen → Geräte & Dienste* ein
+   **neues ESPHome-Gerät** („Vaillant Thermostat“). **Hinzufügen** klicken.
+2. Einen Bereich wählen (z. B. Flur), fertig.
+3. Optional: Das Gerät erscheint auch im ESPHome Device Builder als
+   „übernehmbar“ (*Adopt*). Dort setzt du auf Wunsch einen eigenen
+   Verschlüsselungsschlüssel und passt Pins an.
+
+Die Option „Erlaube dem Gerät, Home-Assistant-Aktionen auszuführen“ wird
+**nicht** gebraucht. Sollwerte vom Display schickt der Regler als Ereignis,
+das Blueprint setzt sie.
+
+## 6. Blueprint importieren und Thermostate auswählen
+
+Nur nötig, wenn du smarte Heizkörperthermostate hast. Ohne sie nutzt du die
+Betriebsart „Raumregelung“ und kannst diesen Schritt überspringen.
+
+1. **Import-Link:**
+   [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/create-link/?redirect=blueprint_import&blueprint_url=https%3A%2F%2Fgithub.com%2FThe-BlackJack%2Fvaillant-789-thermostat%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvaillant_789_regler.yaml)
+2. *Einstellungen → Automationen & Szenen → Blueprints →
+   „Vaillant 7-8-9 Regler – Heizkörper“ → Automation erstellen.*
+3. Im Formular auswählen:
+
+   | Feld | Was |
+   | --- | --- |
+   | Regler – Heizkörper-Anforderung | die Zahl „Heizkörper-Anforderung“ deines Reglers |
+   | Regler – Raum-Plätze | „Raum 1“ … „Raum 4“, **in dieser Reihenfolge** |
+   | Heizkörperthermostate | alle Thermostate, die Wärme anfordern dürfen (beliebige Marke). Die ersten vier erscheinen auf dem Display. |
+   | Raumfühler (optional) | externe Temperatursensoren. Liegt einer im **selben Bereich** wie ein Thermostat, gilt sein Wert als Ist-Temperatur. |
+
+4. Speichern. Auf dem Display (Doppelklick → Raumseite) stehen jetzt die Räume
+   mit ihrem **Bereichsnamen**.
+
+## 7. Kalibrieren
+
+Einmalig, direkt an der Therme. Alle Werte stehen auf der Geräteseite unter
+*Konfiguration* und werden dauerhaft gespeichert. Du brauchst ein Multimeter.
+
+1. **PWM → Spannung:**
+   - Betriebsart **„Pegel manuell (Kalibrierung)“** wählen.
+   - **„Kalibrierung: PWM-Pegel manuell“** auf **50 %**, Spannung zwischen
+     Klemme 7 und 9 messen → in **„Kalibrierung: Spannung bei Pegel 50 %“**.
+   - Dasselbe mit **85 %** → **„Kalibrierung: Spannung bei Pegel 85 %“**.
+2. **Spannung → Vorlauf (Kennlinie der Therme):**
+   - Die Therme zeigt den Sollwert, den sie aus Klemme 7 errechnet, im
+     Diagnosemodus an. Bei atmoTEC/turboTEC: **„i“ und „+“ gleichzeitig**
+     drücken, mit „+“/„–“ zu **d.09** blättern (Anleitung deiner Therme prüfen).
+   - In „Pegel manuell“ zwei Pegel einstellen, z. B. **60 %** und **80 %**, und
+     jeweils Klemme 7 messen und d.09 ablesen.
+   - Den niedrigen Punkt in **„Kalibrierung: Spannung/Vorlauf unterer Punkt“**,
+     den hohen in **„… oberer Punkt“** eintragen. Für Vorläufe über dem oberen
+     Punkt rechnet die Firmware nicht weiter, der obere Punkt sollte also
+     mindestens „Raumregelung Vorlauf max“ erreichen.
+3. **„Kalibrierung: Spannung Heizung aus“:** etwa 0,5 V unter der Spannung, bei
+   der die Therme nicht mehr heizt (bei mir 10,1 V → 9,6 V).
+4. **„Kalibrierung: Temperatur-Offset“:** Eigenerwärmung im Gehäuse ausgleichen,
+   mit einem Referenzthermometer vergleichen.
+5. **Vorlaufgrenzen:** **„Raumregelung Vorlauf min/max“**. Bei einer
+   Heizwerttherme (wie der atmoTEC) den Vorlauf nicht zu niedrig wählen
+   (Kondensat), z. B. 45–75 °C.
+6. Betriebsart zurückstellen.
+
+## 8. Betriebsarten und Bedienung
+
+| Betriebsart | Was passiert |
+| --- | --- |
+| **Aus** | Klemme 7 auf „Heizung aus“. |
+| **Raumregelung** | PID-Regler nach dem eigenen Raumfühler. In HA ein normales Thermostat („Heizung“). Wärmebedarf 0–100 % → Vorlauf zwischen min und max. |
+| **Vorlauf manuell** | feste Vorlauftemperatur („Vorlauf-Soll manuell“). |
+| **Pegel manuell (Kalibrierung)** | PWM-Pegel direkt vorgeben, siehe [Kalibrieren](#7-kalibrieren). |
+| **Heizkörper-Anforderung** | braucht das [Blueprint](#6-blueprint-importieren-und-thermostate-auswählen). Die Therme heizt nur, wenn mindestens ein Heizkörper um „Heizkörper: Anforderung ab“ (0,3 K) unter seinem Soll liegt. Vorlauf gleitend, „max“ ab „Heizkörper: Vorlauf max ab Abweichung“ (2 K). Ohne Daten aus HA regelt der Regler nach dem eigenen Fühler. |
+
+**Abwesend (Eco)** (Schalter in HA oder Taste 2 s): alle Räume auf die
+„Eco-Temperatur“ (17 °C), Vorlauf nur „min“. Beim Ausschalten bekommen die Räume
+ihre alten Sollwerte zurück. Automatisch beim Verlassen der Wohnung z. B. mit
+einer Automation auf `zone.home` (Anzahl Personen = 0 → einschalten).
+
+**Bedienung am Gerät:**
+
+| Aktion | Hauptseite | Raumseite |
+| --- | --- | --- |
+| Drehen | „Heizkörper-Anforderung“: alle Räume ±0,5 K, sonst eigener Sollwert | Sollwert des markierten Raums |
+| Kurz drücken | Boost: 30 min voller Vorlauf, an/aus | nächster Raum |
+| Lang drücken (2 s) | Abwesend (Eco) an/aus | Abwesend (Eco) an/aus |
+| Doppelklick | zur Raumseite | zurück |
+
+Die Raumseite zeigt bis zu 4 Räume, `*` = fordert Wärme an. Nach 30 s ohne
+Bedienung springt die Anzeige zurück.
+
+![Display-Simulation](display-sim.png)
+
+## 9. Dashboard-Karte einfügen
+
+[examples/dashboard-karte.yaml](examples/dashboard-karte.yaml) ist ein fertiger
+Abschnitt für ein Sections-Dashboard: Betriebsart, Therme (nur bei
+„Raumregelung“), Vorlauf-Soll mit Verlauf, Wärmebedarf, Abwesend, eine Liste
+der Heizkörper, die Wärme anfordern, und Badges für Status und Notbetrieb.
+
+*Dashboard bearbeiten → Abschnitt hinzufügen → ⋮ → Im Code-Editor bearbeiten*,
+Inhalt einfügen und `vaillant_thermostat` durch den Namen deines Geräts
+ersetzen (steht in den Entitäts-IDs).
+
+## 10. Fehlersuche
+
+| Symptom | Ursache / Abhilfe |
+| --- | --- |
+| **„Notbetrieb aktiv“** | In „Heizkörper-Anforderung“: seit 15 min keine Daten aus HA. Läuft die Blueprint-Automation? Ist sie aktiviert, und sind die richtigen Regler-Entitäten gewählt? Sonst: eigener Raumfühler ausgefallen (Raumtemperatur „unbekannt“), Verkabelung prüfen. |
+| **Vorlauf-Soll „unbekannt“** | Normal, wenn keine Wärme angefordert wird: Klemme 7 steht auf „Heizung aus“. |
+| **Raumseite: „Keine Räume“** | Blueprint noch nicht eingerichtet oder „Raum-Plätze“ nicht gewählt. |
+| **Drehrad am Regler ändert die Heizkörper nicht** | Blueprint-Automation aktiv? Trace der Automation ansehen (Auslöser „sollwert“). |
+| **Therme heizt wärmer/kälter als „Vorlauf-Soll aktiv“** | Kennlinie [kalibrieren](#7-kalibrieren), mit d.09 vergleichen. Drehknopf der Therme ganz aufdrehen (er begrenzt nach oben). |
+| **Kein WLAN, „Auth Expired“** | ESP32-C3 SuperMini mit schwacher Antenne: Die Firmware setzt schon `output_power: 8.5dB`. Gerät näher an den Router oder WLAN-Passwort prüfen. |
+| **ESP startet nicht, Klemme 7 ≈ 20 V** | Fail-safe, Firmware läuft nicht. Häufig: Sensor an GPIO8/9 falsch angeschlossen. |
+| **Display griesselig** | Ältere 8-polige 2,9"-V2-Module brauchen `model: 2.90inv2-r2` (ist eingestellt). Neuere Module ggf. `2.90inv2` ([selbst kompilieren](#selbst-kompilieren)). |
+| **Werte prüfen** | Geräteseite in HA: „Steuerspannung Klemme 7 (Soll)“, „PWM-Pegel“, „Wärmebedarf“, „Heizkörper-Anforderung“, „Raum 1…4“. |
+
+---
 
 ## Schaltung
 
@@ -98,225 +286,61 @@ STEUERUNG KLEMME 7 (fail-safe: ESP aus → Opto aus → +9 V am Tiefpass → Kle
   Kl.7 ─ R6 220Ω ─►|─ LM358 OUT   (D2 1N4148, Kathode zum OPV)
 ```
 
-- **PWM und Optokoppler:** Der ESP erzeugt ein PWM-Signal (500 Hz). Der
-  Optokoppler zieht damit einen 9-V-Pegel taktweise auf Masse.
-- **Glättung:** Der RC-Tiefpass macht daraus eine Gleichspannung von 0–9 V.
-- **OPV:** Er verstärkt diese Spannung mit Faktor 2,2 auf 0–19,8 V und zieht
-  Klemme 7 über die Diode auf diesen Wert herunter. Hochziehen kann er die
-  Klemme nicht.
-- **Fail-safe:** Fällt der ESP aus, sperrt der Optokoppler. Klemme 7 bleibt dann
-  bei etwa 20 V, und die Therme heizt nach ihrem eigenen Drehknopf.
-- **Arbeitsbereich:** 10,1–17,8 V an Klemme 7 entsprechen etwa 48–87 % PWM.
-  Im Mittel braucht die Schaltung 12–15 mA aus Klemme 8.
-
-**Peripherie (3,3 V vom ESP):**
-
-| Teil | Anschlüsse |
-| --- | --- |
-| E-Paper Waveshare 2,9" V2 | DIN GPIO6, CLK GPIO4, CS GPIO7, DC GPIO5, RST GPIO10, BUSY GPIO1 |
-| Sensor SHT31-D (oder SHT40) | SDA GPIO8, SCL GPIO9 |
-| Drehgeber EC11 mit Taster | A GPIO21, B GPIO20, Taster GPIO0 |
-
-## Funktionen der Firmware
-
-Es gibt zwei Versionen. Beide laufen auf derselben Hardware:
-
-| Version | Datei | Für wen |
-| --- | --- | --- |
-| **Standard** | [vaillant-789.yaml](vaillant-789.yaml) | Ein Wandthermostat regelt nach dem eigenen Raumsensor, so wie der alte calorMATIC. |
-| **Raum-Version** | [vaillant-789-raeume.yaml](vaillant-789-raeume.yaml) | Die Wohnung hat smarte Heizkörperthermostate in HA. Die Therme heizt nur, wenn ein Raum Wärme anfordert. |
-
-### Standard
-
-- **PID-Raumregelung:** In Home Assistant erscheint ein normales Thermostat.
-  Der Wärmebedarf (0–100 %) wird auf einen einstellbaren Vorlaufbereich
-  umgerechnet.
-- **Betriebsarten:**
-  - Aus
-  - Raumregelung
-  - Vorlauf manuell
-  - Kalibrierung (PWM-Pegel direkt vorgeben)
-- **Notbetrieb:** Fällt der Raumsensor aus, wird eine feste Vorlauftemperatur gefahren.
-- **E-Paper-Anzeige:**
-  - Raumtemperatur und Soll-Wert
-  - Vorlauf-Soll und Wärmebedarf (bei „Vorlauf manuell“ und Kalibrierung
-    stattdessen der tatsächliche PWM-Pegel)
-  - Status und WLAN
-
-  ![Display-Simulation](display-sim.png)
-
-  Simulation der Anzeige in sechs Zuständen, erzeugt mit
-  [tools/display_sim.py](tools/display_sim.py) (gleiche Koordinaten und
-  Schriften wie in der YAML, prüft Überstände).
-- **Drehgeber:**
-  - Drehen: Soll-Temperatur in 0,5-°C-Schritten
-  - Drücken: Heizung ein/aus
-- **Kalibrierung über Home Assistant:**
-  - Spannung bei 50 % / 85 % PWM
-  - Kennlinie Vorlauf ↔ Spannung (zwei Punkte)
-  - Temperatur-Offset
-
-### Raum-Version
-
-Sie enthält alles aus der Standard-Version, dazu:
-
-- **Betriebsart „Heizkörper-Anforderung“:**
-  - Die Therme heizt nur, wenn mindestens ein Heizkörperthermostat unter seinem Sollwert liegt.
-  - Haben alle ihr Soll erreicht oder stehen auf „aus“, bleibt sie aus.
-  - Der Vorlauf richtet sich nach dem kältesten Raum.
-  - Ohne Verbindung zu HA regelt das Thermostat nach seinem eigenen Sensor.
-- **Räume werden nur in HA ausgewählt:** über das Label „Vaillant Heizkörper“,
-  ohne Änderung an der Firmware. Optional ersetzt ein Sensor mit dem Label
-  „Vaillant Raumfühler“ den Ist-Wert eines Raums. Anleitung:
-  [homeassistant/README.md](homeassistant/README.md).
-- **Abwesend (Eco):**
-  - Alle Räume gehen auf die Eco-Temperatur (17 °C), der Vorlauf auf „Vorlauf min“.
-  - Beim Zurückschalten bekommen die Räume ihre alten Sollwerte wieder.
-  - Schalten lässt es sich per Taste (2 s), als Schalter in HA oder automatisch bei Abwesenheit.
-- **Bedienung am Gerät:**
-
-| Aktion | Hauptseite | Raumseite |
-| --- | --- | --- |
-| Drehen | alle Räume ±0,5 K (in anderen Betriebsarten: eigener Sollwert) | Sollwert des markierten Raums |
-| Kurz drücken | Boost: 30 min voller Vorlauf, an/aus | nächster Raum |
-| Lang drücken (2 s) | Abwesend (Eco) an/aus | Abwesend (Eco) an/aus |
-| Doppelklick | zur Raumseite | zurück |
-
-Die Raumseite zeigt bis zu 4 Räume mit Ist- und Sollwert. Ein `*` markiert Räume,
-die gerade Wärme anfordern. Nach 30 s ohne Bedienung springt die Anzeige zur
-Hauptseite zurück.
-
-### Zugangsdaten und Sensor
-
-Für eigene Zugangsdaten [secrets.example.yaml](secrets.example.yaml) nach
-`secrets.yaml` kopieren und ausfüllen. Den Sensor-Typ (SHT31-D: `sht3xd`,
-SHT40: `sht4x`) passt du in der YAML an.
-
-## Drei Hardware-Varianten
-
-Die Schaltung ist in allen drei Varianten gleich. Du kannst dir aussuchen, wie
-du sie aufbaust.
-
-| Variante | Ordner | Beschreibung |
-| --- | --- | --- |
-| **A – Platine zum Selbstlöten (empfohlen)** | [`pcb-tht/`](pcb-tht/) | Nur die Leiterplatte bei JLCPCB o. ä. fertigen lassen (Gerber-ZIP liegt bei). Alle Bauteile bedrahtet, nur zwei Kondensatoren als SMD 1210 mit Handlöt-Pads. |
-| B – Platine mit SMD-Bestückung | [`pcb/`](pcb/) | Komplett bei JLCPCB bestückt (BOM/CPL im JLCPCB-Format). Bequemer, aber deutlich teurer. |
-| C – Lochraster | [`lochraster/`](lochraster/) | 70 × 50 mm Lochrasterplatine mit Bestückungs- und Verdrahtungsplan. Ein Skript prüft alle Verbindungen. |
-
-| THT-Platine (oben) | SMD-Variante | Lochraster (Lötseite) |
-| --- | --- | --- |
-| ![](pcb-tht/fertigung/render-oben.png) | ![](pcb/fertigung/render-schraeg.png) | ![](lochraster/layout-loetseite.png) |
-
-**Zu allen Platinen:**
-- **Format:** 70 × 50 mm, 2 Lagen.
-- **Anschluss Therme:** Schraubklemme 7-8-9 am rechten Rand.
-- **ESP:** Der ESP32-C3 SuperMini steckt in zwei Buchsenleisten, mit der Antenne nach oben über einer kupferfreien Zone.
-- **Erzeugung:** Die KiCad-Projekte werden per Python-Skript aus einer
-  gemeinsamen Netzliste erzeugt (`tools/design.py`), inklusive eines kleinen
-  eigenen Autorouters. Du kannst die Dateien aber auch ganz normal in KiCad 10
-  öffnen und bearbeiten.
-
-## Teile
-
-Alle Teile sind bei **Reichelt** erhältlich, der ESP32-C3 SuperMini zum
-Beispiel bei Blinkyparts oder AliExpress. Stückliste mit Artikelnummern und
-Links: [lochraster/README.md → Einkaufsliste](lochraster/README.md#einkaufsliste).
-Für Variante A brauchst du die Lochrasterplatine und den Silberdraht daraus nicht.
-
-Kosten (Stand Ende 2026): etwa 55 € bei Reichelt, davon rund 40 € für Display,
-Sensor und Drehgeber. Dazu kommen ca. 5 € für den ESP und ein paar Euro für 5
-Leiterplatten.
+- **PWM und Optokoppler:** PWM 500 Hz, der Optokoppler zieht einen 9-V-Pegel
+  taktweise auf Masse. Der RC-Tiefpass macht daraus 0–9 V.
+- **OPV:** verstärkt mit Faktor 2,2 auf 0–19,8 V und zieht Klemme 7 über die
+  Diode herunter. Hochziehen kann er die Klemme nicht.
+- **Strombedarf:** im Mittel 12–15 mA aus Klemme 8.
 
 ## Gehäuse (3D-Druck)
 
 ![Druckteile](druck/uebersicht.png)
 
-- **Modell:** Parametrisch in OpenSCAD:
+- **Modell:** parametrisch in OpenSCAD,
   [vaillant-789-gehaeuse.scad](vaillant-789-gehaeuse.scad), 150 × 100 × 36 mm.
-  Fertige STLs liegen in [`druck/`](druck/):
-  - Rückplatte, wird an die Wand geschraubt (Langlöcher an den Positionen der alten calorMATIC-Halterung)
-  - Frontgehäuse mit Displayfenster, belüfteter Sensorkammer und Lüftung oben
-  - Drehknopf für die EC11-Achse (rund mit Schlitz oder D-Achse, umschaltbar)
-- **Verschraubung:** ruthex-Gewindeeinsätze,
-  M2 für die Platine und M3 für Front und Rückplatte. Die Maße sind oben in der
-  `.scad` als Parameter einstellbar.
-- **Material:** PETG oder ASA. PLA wird an der Wand in Heizungsnähe weich.
-  Gute Werte sind 0,2 mm Schichthöhe, 3 Wände und 20 % Füllung.
-- **Passform:** Die Platine ist mit den hohen Bauteilen gegen das Gehäuse
-  geprüft ([Seitenansicht](druck/passform-seite.png)).
-- **Maße:** Siehe [gehaeuse-massbild.png](gehaeuse-massbild.png). Wer eine
-  andere Halterung hat, ändert `screw_ur` und `screw_ll` in der `.scad`.
+  Fertige STLs in [`druck/`](druck/): Rückplatte (Langlöcher an den Positionen
+  der calorMATIC-Halterung, Haken oben zum Einhängen), Front mit Displayfenster,
+  belüfteter Sensorkammer und verrundeten Kanten, Drehknopf.
+- **Verschraubung:** ruthex-Gewindeeinsätze, M2 für die Platine, M3 für Front
+  und Rückplatte. Maße oben in der `.scad` als Parameter.
+- **Material:** PETG oder ASA (PLA wird in Heizungsnähe weich). 0,2 mm
+  Schichthöhe, 3 Wände, 20 % Füllung.
+- **Maße:** [gehaeuse-massbild.png](gehaeuse-massbild.png). Andere Halterung:
+  `screw_ur` und `screw_ll` in der `.scad` ändern.
 
-## Aufbau und Inbetriebnahme
+## Selbst kompilieren
 
-1. **Platine bestücken:** Die Hinweise zur Einbaurichtung stehen in
-   [pcb-tht/README.md](pcb-tht/README.md) bzw. [lochraster/README.md](lochraster/README.md).
-2. **Ohne Therme testen:** Etwa 24 V an Klemme 8/9 anlegen (Labornetzteil, Strom
-   auf 100 mA begrenzen) und die Spannungen messen:
-   - **+V:** ca. 23 V
-   - **+9V:** 9 V
-   - **5V am ESP:** 5 V
-3. **ESP flashen:** `vaillant-789.yaml` im ESPHome Device Builder kompilieren
-   und per USB flashen. Danach geht es auch per OTA.
-4. **Ausgang prüfen, noch ohne Therme:** Klemme 7 über einen Widerstand von
-   etwa 10 kΩ an 22 V hängen. In der Betriebsart „Pegel manuell“ die Spannung
-   an Klemme 7 bei verschiedenen PWM-Pegeln messen.
-5. **An die Therme anschließen:** Therme stromlos schalten, den alten Regler
-   abklemmen und 7-8-9 an die Schraubklemme anschließen.
+Wer Pins, Sensor oder Display ändern will:
 
-## Kalibrierung
+1. [secrets.example.yaml](secrets.example.yaml) nach `secrets.yaml` kopieren und
+   ausfüllen.
+2. [beispiel.yaml](beispiel.yaml) im ESPHome Device Builder oder per
+   `esphome run beispiel.yaml` bauen.
+3. Board und Pins stehen als Substitutionen oben in
+   [vaillant-regler.yaml](vaillant-regler.yaml) und lassen sich in
+   `beispiel.yaml` überschreiben. Sensor SHT40 statt SHT31-D: `sht3xd` → `sht4x`.
 
-Alle Werte stellst du in Home Assistant ein. Sie werden dauerhaft gespeichert.
-
-1. **PWM-Kennlinie:** Betriebsart „Pegel manuell (Kalibrierung)“ wählen. PWM
-   auf 50 % und auf 85 % stellen und jeweils die Spannung an Klemme 7 messen.
-   Die Werte trägst du unter „Spannung bei Pegel 50 %/85 %“ ein.
-2. **Vorlauf-Kennlinie:** Betriebsart „Vorlauf manuell“ wählen. Für einen
-   niedrigen und einen hohen Vorlauf jeweils die Spannung und den Vorlauf an der
-   Therme ablesen und als unteren und oberen Kennlinienpunkt eintragen.
-3. **„Heizung aus“:** Die Spannung, bei der die Therme sicher aus ist, etwa
-   0,5 V unter der gemessenen Schwelle.
-4. **Temperatur-Offset:** Gleicht die Eigenerwärmung im Gehäuse aus. Dazu mit
-   einem Referenzthermometer vergleichen.
+Die GitHub-Action [.github/workflows/firmware.yml](.github/workflows/firmware.yml)
+baut bei jedem Tag `v*` die Factory-Firmware, hängt `.factory.bin` und
+`.ota.bin` an das Release und aktualisiert den Browser-Flasher.
 
 ## Ordnerstruktur
 
 ```
-vaillant-789.yaml             ESPHome-Firmware, Standard
-vaillant-789-raeume.yaml      ESPHome-Firmware, Raum-Version (mit HA-Heizkörperthermostaten)
-homeassistant/                HA-Einrichtung der Raum-Version: Labels, Template-Helfer, Automation
+vaillant-regler.yaml          ESPHome-Firmware (Paket mit der ganzen Regelung)
+vaillant-regler-factory.yaml  Build für den Browser-Flasher (ohne Zugangsdaten)
+beispiel.yaml                 eigener Build mit secrets.yaml
 secrets.example.yaml          Vorlage für die Zugangsdaten
-vaillant-789-gehaeuse.scad    Gehäuse (OpenSCAD)
-druck/                        STL-Dateien und Ansichten
-gehaeuse-massbild.png         Maßbild Gehäuse
-display-sim.png               Simulation der E-Paper-Anzeige
+blueprints/automation/        Home-Assistant-Blueprint (Heizkörper ↔ Regler)
+examples/                     Dashboard-Karte
+docs/                         Browser-Flasher (GitHub Pages)
+.github/workflows/            Firmware-Build
+vaillant-789-gehaeuse.scad    Gehäuse (OpenSCAD), STLs in druck/
 tools/display_sim.py          erzeugt display-sim.png aus dem Display-Code
-pcb-tht/                      Variante A: KiCad-Projekt THT, Gerber, Renders, Generator-Skripte
-pcb/                          Variante B: KiCad-Projekt SMD (JLCPCB-Bestückung), BOM/CPL
-lochraster/                   Variante C: Lochraster-Layout, Verdrahtungsliste, Einkaufsliste
+pcb-tht/  pcb/  lochraster/   Hardware-Varianten A, B, C
 Einkaufsliste.md              Bestellliste für Variante B
+CHANGELOG.md                  Änderungen und Umstieg von älteren Versionen
 ```
-
-## Offene Punkte
-
-- **ESP-Reihenabstand:** Den Abstand der beiden Pinreihen des ESP32-C3
-  SuperMini (15,24 mm angenommen) am eigenen Modul nachmessen. Es gibt Klone mit
-  abweichendem Abstand.
-- **Erster Aufbau (THT-Platine) läuft:** Versorgung aus Klemme 8, Display,
-  Sensor, Drehgeber und Stellglied an Klemme 7 sind getestet. Gemessen an
-  Klemme 7: 10,3 V bei 50 % und 17,0 V bei 85 % PWM-Pegel.
-- **Display:** Ältere 8-polige 2,9"-V2-Module brauchen `model: 2.90inv2-r2`.
-  Mit `2.90inv2` werden die Teil-Updates griesselig.
-- **Sensor-Anschluss:** Viele SHT31-D-Breakouts haben die Reihenfolge
-  … SCL · SDA, der Lötpunkt J3 ist SDA · SCL beschriftet. Nach der
-  Beschriftung verdrahten, nicht nach der Position.
-- **WLAN beim SuperMini:** Viele Module verbinden sich bei voller
-  Sendeleistung nicht („Auth Expired“). Die YAML setzt deshalb
-  `output_power: 8.5dB`.
-- **Kalibrierung:** Der untere Kennlinienpunkt (ca. 35 °C) muss am fertigen
-  Gerät bestimmt werden.
-- **Display-Höhe:** Den Abstand zwischen Display-Rückseite und dem höchsten
-  Elko (ca. 4 mm) am echten Display prüfen.
 
 ## Lizenz
 

@@ -1,6 +1,6 @@
 """Simulation der E-Paper-Anzeige (Waveshare 2,9", 296 x 128, rotation 270).
 
-Bildet den display-lambda aus vaillant-789.yaml 1:1 nach (gleiche Koordinaten,
+Bildet den display-lambda aus vaillant-regler.yaml 1:1 nach (gleiche Koordinaten,
 Roboto-Schriften in gleichen Pixelgroessen, 1-Bit wie das E-Paper) und
 rendert einige typische Zustaende nach druck/../display-sim.png.
 
