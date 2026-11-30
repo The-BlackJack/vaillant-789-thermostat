@@ -21,3 +21,6 @@ pcb/fertigung/Teile-selbst-loeten.csv
 
 # Lokale Erweiterungen (Bluetooth-Proxy usw.)
 vaillant-789-zuhause.yaml
+
+# Entwurf Reddit-Beitrag (lokal)
+reddit-post/

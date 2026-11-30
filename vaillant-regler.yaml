@@ -755,7 +755,9 @@ display:
         snprintf(buf, sizeof(buf), "Alle Räume %+.1f K", id(shown_delta));
         status = buf;
       } else if (id(eco_an)) {
-        snprintf(buf, sizeof(buf), "Abwesend %.1f° | %s", id(eco_temp).state, status);
+        // kurz halten, sonst ueberdeckt der Text die WLAN-Anzeige rechts
+        bool heizt = (m == 4 && !id(hk_lokal)) ? id(hk_an) : !isnan(vl);
+        snprintf(buf, sizeof(buf), "Abwesend %.1f° | %s", id(eco_temp).state, heizt ? "heizt" : "aus");
         status = buf;
       }
       it.print(6, 108, id(f_small), status);
