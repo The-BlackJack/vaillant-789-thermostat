@@ -1,6 +1,9 @@
 # Baut die Factory-Firmware und veroeffentlicht den Browser-Flasher (GitHub Pages).
 # Ausloeser: Tag "v*" (z. B. v2.0.0) -> zusaetzlich Release mit .factory.bin/.ota.bin.
-# Einmalig noetig: Repo -> Settings -> Pages -> Source = "GitHub Actions".
+# Einmalig noetig: Repo -> Settings -> Pages -> Source = "GitHub Actions" und
+# Settings -> Environments -> github-pages -> Deployment branches and tags ->
+# "Add deployment branch or tag rule" -> Tag, Muster "v*" (sonst lehnt GitHub
+# das Deployment von Tags ab).
 name: Firmware
 
 on:
