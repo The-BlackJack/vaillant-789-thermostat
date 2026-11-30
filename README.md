@@ -312,7 +312,7 @@ STEUERUNG KLEMME 7 (fail-safe: ESP aus → Opto aus → +9 V am Tiefpass → Kle
 
 ![Druckteile](druck/uebersicht.png)
 
-**Druckdateien (STL, direkt herunterladen):**
+**Druckdateien (STL, direkt herunterladen)** – auch auf [Printables](https://www.printables.com/model/1935470):
 
 | Teil | Datei | Druck |
 | --- | --- | --- |
