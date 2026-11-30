@@ -218,7 +218,9 @@ module front() {
         // Praegung Logo
         if (logo_depth > 0)
             translate([logo_c[0] - logo_size[0]/2, logo_c[1] - logo_size[1]/2, D - logo_depth])
-                linear_extrude(logo_depth + 1) import(logo_file);
+                // offset verschmilzt die Rasterrechtecke zu sauberen Umrissen
+                // (sonst offenes Netz -> Praegung fehlt im STL)
+                linear_extrude(logo_depth + 1) offset(delta = 0.01) import(logo_file);
         // Drehgeber
         translate([enc_c[0], enc_c[1], inner_d - 1])
             cylinder(d = enc_hole, h = front_t + 2);
