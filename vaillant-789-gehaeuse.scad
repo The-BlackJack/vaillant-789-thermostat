@@ -36,8 +36,9 @@ plate_t = 3.0;   // Dicke Rueckplatte
 // Gemessen ab unterer linker Ecke des NEUEN Gehaeuses. Die alte
 // Halterung (ca. 144 x 89) liegt mittig darunter, also 3 mm von links
 // und 5,5 mm von unten.
-screw_ur = [118, 75.5];   // Schraube oben rechts
-screw_ll = [27, 27.5];    // Schraube unten links
+// Wandbohrungen horizontal 110 mm auseinander (gemessen 30.11.2026)
+screw_ur = [127, 75.5];   // Schraube oben rechts (waagerechtes Langloch)
+screw_ll = [17, 27.5];    // Schraube unten links (senkrechtes Langloch)
 slot_len = 14;            // Langlochlaenge (+-7 mm Spiel)
 screw_d  = 4.5;           // Schraubenschaft
 head_d   = 9.5;           // Freiraum Schraubenkopf
