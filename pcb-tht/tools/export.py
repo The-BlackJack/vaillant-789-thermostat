@@ -42,11 +42,11 @@ def main():
                 w.writerow([p["ref"], p["value"], p.get("mpn", "")])
 
     run("sch", "export", "pdf", "-o", os.path.join(OUT, "schaltplan.pdf"), SCH)
-    run("pcb", "render", "--side", "top", "--width", "1600", "--height", "1150", "--quality", "high",
+    run("pcb", "render", "--use-board-stackup-colors", "--side", "top", "--width", "1600", "--height", "1150", "--quality", "high",
         "-o", os.path.join(OUT, "render-oben.png"), PCB)
-    run("pcb", "render", "--side", "top", "--width", "1600", "--height", "1150", "--quality", "high",
+    run("pcb", "render", "--use-board-stackup-colors", "--side", "top", "--width", "1600", "--height", "1150", "--quality", "high",
         "--rotate", "-35,0,20", "--zoom", "0.9", "-o", os.path.join(OUT, "render-schraeg.png"), PCB)
-    run("pcb", "render", "--side", "bottom", "--width", "1600", "--height", "1150", "--quality", "high",
+    run("pcb", "render", "--use-board-stackup-colors", "--side", "bottom", "--width", "1600", "--height", "1150", "--quality", "high",
         "-o", os.path.join(OUT, "render-unten.png"), PCB)
     shutil.rmtree(gdir, ignore_errors=True)
     print("fertig ->", OUT)
