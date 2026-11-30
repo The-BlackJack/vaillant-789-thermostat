@@ -61,6 +61,7 @@ jobs:
           files: |
             ${{ steps.esphome-build.outputs.name }}/*.factory.bin
             ${{ steps.esphome-build.outputs.name }}/*.ota.bin
+            druck/*.stl
 
   deploy:
     needs: build

@@ -79,13 +79,27 @@ Andere Thermen weichen ab. Deshalb wird jedes Gerät [kalibriert](#7-kalibrieren
 
 > [!WARNING]
 > **Nachbau auf eigene Gefahr.** Du arbeitest an einer Gasheizung.
-> - Die 7-8-9-Klemmen führen Kleinspannung (ca. 24 V). Trotzdem: **Therme
->   stromlos schalten**, bevor du Klemmen löst oder anschließt.
+> - **Lebensgefahr durch 230 V:** Die 7-8-9-Klemmen selbst führen Kleinspannung
+>   (ca. 24 V), aber **direkt daneben** liegen in der Therme Klemmen mit
+>   **230 V Netzspannung** (Netzanschluss, Pumpe, Speicher u. a.). Arbeiten an
+>   der Therme und an den Klemmen **nur bei ausgeschalteter Sicherung** bzw.
+>   gezogenem Netzstecker – der Schalter an der Therme allein reicht nicht.
+>   Spannungsfreiheit vorher prüfen.
 > - Nur die Klemmen des Raumreglers anfassen, nichts im Gerät verändern.
-> - Ein Eingriff kann die **Herstellergarantie** berühren. Bei Unsicherheit eine
->   Fachkraft fragen.
+>   Arbeiten an gasführenden Teilen sind Fachbetrieben vorbehalten; bei
+>   Unsicherheit eine Fachkraft beauftragen.
+> - Ein Eingriff kann die **Herstellergarantie** und Gewährleistung berühren.
 > - Ein Fehler in der Steuerung kann die Heizung abschalten oder heißer laufen
 >   lassen. Der Drehknopf an der Therme bleibt immer die obere Grenze.
+>
+> **Haftungsausschluss:** Dies ist ein privates Bastelprojekt ohne jede
+> Gewähr. Es wird **keinerlei Haftung** übernommen – weder für Schäden an der
+> Therme, der Heizungsanlage, dem Gebäude oder sonstigem Eigentum noch für
+> Personen-, Folge- oder Vermögensschäden (z. B. Frostschäden, Wasserschäden,
+> Ausfall der Heizung, erhöhter Energieverbrauch). Nachbau, Einbau und Betrieb
+> erfolgen ausschließlich auf eigene Verantwortung. Das Projekt steht in keiner
+> Verbindung zu Vaillant; Markennamen dienen nur der Beschreibung der
+> Kompatibilität.
 
 **Eingebaute Sicherungen:**
 - **Fail-safe in der Hardware:** Fällt der ESP aus (kein Strom, abgestürzt,
@@ -294,7 +308,19 @@ STEUERUNG KLEMME 7 (fail-safe: ESP aus → Opto aus → +9 V am Tiefpass → Kle
 
 ## Gehäuse (3D-Druck)
 
+![Front](druck/front-ansicht.png)
+
 ![Druckteile](druck/uebersicht.png)
+
+**Druckdateien (STL, direkt herunterladen):**
+
+| Teil | Datei | Druck |
+| --- | --- | --- |
+| Rückplatte | [vaillant-789-back.stl](https://github.com/The-BlackJack/vaillant-789-thermostat/raw/main/druck/vaillant-789-back.stl) | flach, Wandseite nach unten |
+| Front | [vaillant-789-front.stl](https://github.com/The-BlackJack/vaillant-789-thermostat/raw/main/druck/vaillant-789-front.stl) | Sichtseite nach unten (liegt so in der Datei), keine Stützen |
+| Drehknopf | [vaillant-789-knob.stl](https://github.com/The-BlackJack/vaillant-789-thermostat/raw/main/druck/vaillant-789-knob.stl) | Öffnung nach unten |
+
+![Maßbild](gehaeuse-massbild.png)
 
 - **Modell:** parametrisch in OpenSCAD,
   [vaillant-789-gehaeuse.scad](vaillant-789-gehaeuse.scad), 150 × 100 × 36 mm.
@@ -307,8 +333,12 @@ STEUERUNG KLEMME 7 (fail-safe: ESP aus → Opto aus → +9 V am Tiefpass → Kle
   und Rückplatte. Maße oben in der `.scad` als Parameter.
 - **Material:** PETG oder ASA (PLA wird in Heizungsnähe weich). 0,2 mm
   Schichthöhe, 3 Wände, 20 % Füllung.
-- **Maße:** [gehaeuse-massbild.png](gehaeuse-massbild.png). Andere Halterung:
-  `screw_ur` und `screw_ll` in der `.scad` ändern.
+- **Wandmontage:** Wandschrauben 110 mm waagerecht auseinander (links
+  senkrechtes, rechts waagerechtes Langloch, je ±7 mm). Andere Halterung:
+  `screw_ur` und `screw_ll` in der `.scad` ändern; das Maßbild erzeugt
+  [tools/massbild.py](tools/massbild.py) aus der `.scad`.
+- **Montage:** Front oben an den Haken der Rückplatte einhängen, unten an die
+  Wand schwenken, mit zwei M3-Schrauben von unten sichern.
 
 ## Selbst kompilieren
 
