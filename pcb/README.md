@@ -64,11 +64,18 @@ Positionen und LCSC-Nummern. Der Router ist ein eigener A*-Router auf einem
 & "C:\Program Files\KiCad\10.0\bin\python.exe" tools\gen_pcb.py
 ```
 ```powershell
+& "C:\Program Files\KiCad\10.0\bin\python.exe" tools\add_logo.py
+```
+```powershell
 & "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe" pcb drc --severity-all --schematic-parity vaillant-789.kicad_pcb
 ```
 ```powershell
 & "C:\Program Files\KiCad\10.0\bin\python.exe" tools\export.py
 ```
+
+`add_logo.py` setzt das Hunde-Logo (`logo-hund.png`, ca. 10 mm) an die größte
+freie Stelle des Bestückungsdrucks und entfernt darunter nur reine
+Masse-Stitching-Vias; das Routing bleibt unverändert.
 
 Achtung: `gen_pcb.py` überschreibt die `.kicad_pcb`-Datei. Wer in KiCad von
 Hand nachbessert, sollte das Skript danach nicht mehr laufen lassen.

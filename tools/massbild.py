@@ -83,10 +83,14 @@ a, b = T(ox, enc_c[0] - r, enc_c[1] + r), T(ox, enc_c[0] + r, enc_c[1] - r)
 d.ellipse([a, b], fill="#dddddd", outline="black", width=2)
 text(ox, enc_c[0], enc_c[1] + 2, "Knopf", FS)
 text(ox, enc_c[0], enc_c[1] - 3, f"({enc_c[0]:.0f} | {enc_c[1]:.0f})", FS)
-rect(ox, logo_c[0] - logo_size[0] / 2, logo_c[1] - logo_size[1] / 2,
-     logo_c[0] + logo_size[0] / 2, logo_c[1] + logo_size[1] / 2, outline="#888888", width=1)
-text(ox, logo_c[0], logo_c[1] + 2, "Logo", FS, "#555555")
-text(ox, logo_c[0], logo_c[1] - 3, "0,6 tief", FS, "#555555")
+# Hunde-Logo (Praegung) im Originalmassstab
+lg = Image.open(os.path.join(ROOT, "pcb-tht", "logo-hund.png")).convert("L")
+lw, lh = int(logo_size[0] * S), int(logo_size[1] * S)
+lg = lg.resize((lw, lh), Image.LANCZOS)
+ink = Image.new("RGB", (lw, lh), "#555555")
+mask = lg.point(lambda v: 255 if v < 128 else 0)
+img.paste(ink, (int(T(ox, logo_c[0] - logo_size[0] / 2, 0)[0]), int(T(ox, 0, logo_c[1] + logo_size[1] / 2)[1])), mask)
+text(ox, logo_c[0], logo_c[1] - logo_size[1] / 2 - 3, "Prägung 0,6 tief", FS, "#555555")
 for x in range(int(ch_x[0] + 5), int(ch_x[1] - 4), 4):
     rect(ox, x - 1, wall + 4, x + 1, ch_y - 5, fill="black")
 text(ox, (ch_x[0] + ch_x[1]) / 2, ch_y + 3, "Lüftung Sensorkammer", FS)
