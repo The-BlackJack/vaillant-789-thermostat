@@ -56,6 +56,14 @@ win_off    = [3, 0];        // Versatz Fenster ggue. Platinenmitte; aktive Flaec
                             // ca. 3 mm rechts (Foto am Geraet, 28.11.2026)
 pocket_h   = 3;             // Hoehe der Fuehrungsrahmen hinter der Front
 
+// ---------- Praegung: Hunde-Logo links neben dem Display ----------
+// logo-hund.svg erzeugt tools/logo_svg.py aus pcb-tht/logo-hund.png.
+// Front wird mit der Sichtseite nach unten gedruckt -> Vertiefung, keine Stuetzen.
+logo_file  = "logo-hund.svg";
+logo_c     = [23, 70];      // Mitte des Logos
+logo_size  = [21.95, 21.8]; // Groesse laut tools/logo_svg.py
+logo_depth = 0.6;           // Tiefe der Praegung (3 Schichten a 0,2 mm), 0 = aus
+
 // ---------- Drehgeber EC11 ----------
 enc_c    = [133, 70];
 enc_hole = 7.4;             // M7-Gewindehals
@@ -207,6 +215,10 @@ module front() {
                 translate([-win[0]/2 - front_t, -win[1]/2 - front_t, front_t + 0.02])
                     cube([win[0] + 2*front_t, win[1] + 2*front_t, 0.01]);
             }
+        // Praegung Logo
+        if (logo_depth > 0)
+            translate([logo_c[0] - logo_size[0]/2, logo_c[1] - logo_size[1]/2, D - logo_depth])
+                linear_extrude(logo_depth + 1) import(logo_file);
         // Drehgeber
         translate([enc_c[0], enc_c[1], inner_d - 1])
             cylinder(d = enc_hole, h = front_t + 2);
@@ -244,9 +256,13 @@ knob_shaft   = "slot";   // "slot" | "D"
 knob_hole    = 6.15;     // Bohrung; am Drucker: 6.05 zu eng, 6.25 zu locker (28.11.2026)
 slot_rib_w   = 0.82;     // Stegbreite; 0.9 zu eng, 0.75 zu locker
 slot_rib_h   = 4.0;      // Steglaenge in den Schlitz hinein, 0 = kein Steg
+// Schuerze nach unten: deckt Mutter und Gewinde ab. Ohne Schuerze waren 7 mm
+// Luft zur Front; zum Druecken braucht der Taster ca. 1,2 mm -> 1,5 mm Rest.
+knob_skirt   = 5.5;      // Verlaengerung nach unten, 0 = keine
+skirt_id     = 13.5;     // innen frei fuer Mutter M7 (SW ca. 9,5) und Scheibe
 
 module knob() {
-    d = 20; h = 13; flat = 4.6; shaft_depth = 10;
+    d = 20; h = 13 + knob_skirt; flat = 4.6; shaft_depth = 10;
     difference() {
         union() {
             cylinder(d = d, h = h - 1);
@@ -254,8 +270,11 @@ module knob() {
         }
         // Griffrillen
         for (a = [0 : 15 : 359]) rotate(a) translate([d/2 + 0.3, 0, -1]) cylinder(d = 1.6, h = h + 2, $fn = 12);
+        // Hohlraum der Schuerze
+        if (knob_skirt > 0)
+            translate([0, 0, -1]) cylinder(d = skirt_id, h = knob_skirt + 1);
         // Achsbohrung
-        translate([0, 0, -1]) {
+        translate([0, 0, knob_skirt - 1]) {
             if (knob_shaft == "D")
                 intersection() {
                     cylinder(d = knob_hole, h = shaft_depth + 1);

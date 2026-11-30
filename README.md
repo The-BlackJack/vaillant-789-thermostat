@@ -300,7 +300,9 @@ STEUERUNG KLEMME 7 (fail-safe: ESP aus → Opto aus → +9 V am Tiefpass → Kle
   [vaillant-789-gehaeuse.scad](vaillant-789-gehaeuse.scad), 150 × 100 × 36 mm.
   Fertige STLs in [`druck/`](druck/): Rückplatte (Langlöcher an den Positionen
   der calorMATIC-Halterung, Haken oben zum Einhängen), Front mit Displayfenster,
-  belüfteter Sensorkammer und verrundeten Kanten, Drehknopf.
+  belüfteter Sensorkammer, verrundeten Kanten und eingeprägtem Hunde-Logo
+  ([tools/logo_svg.py](tools/logo_svg.py) erzeugt `logo-hund.svg`), Drehknopf
+  mit Schürze, die Mutter und Gewinde abdeckt.
 - **Verschraubung:** ruthex-Gewindeeinsätze, M2 für die Platine, M3 für Front
   und Rückplatte. Maße oben in der `.scad` als Parameter.
 - **Material:** PETG oder ASA (PLA wird in Heizungsnähe weich). 0,2 mm
