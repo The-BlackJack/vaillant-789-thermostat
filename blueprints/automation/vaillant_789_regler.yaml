@@ -99,7 +99,8 @@ triggers:
   # Regler kommt (wieder) online
   - trigger: state
     entity_id: !input regler_anforderung
-    from: unavailable
+    from: [unavailable, unknown]
+    not_to: [unavailable, unknown]
     id: herzschlag
   - trigger: time_pattern
     minutes: /5
