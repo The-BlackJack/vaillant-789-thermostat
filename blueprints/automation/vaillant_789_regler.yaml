@@ -17,6 +17,9 @@ blueprint:
     - setzt Sollwerte, die am Regler per Drehrad oder „Abwesend (Eco)“
       geändert werden, am richtigen Thermostat.
 
+    - schaltet Heizkörper ein oder aus, wenn das auf der Raumseite des
+      Reglers gewählt wird (langer Druck bzw. Drehen an einem Raum, der aus ist).
+
     - sendet alle 5 Minuten einen Herzschlag. Bleibt er aus, schaltet der
       Regler nach 15 Minuten in den Notbetrieb (regelt nach eigenem Fühler).
 
@@ -111,6 +114,9 @@ triggers:
   - trigger: event
     event_type: esphome.vaillant_regler_sollwert
     id: sollwert
+  - trigger: event
+    event_type: esphome.vaillant_regler_modus
+    id: modus
 
 actions:
   - choose:
@@ -131,6 +137,29 @@ actions:
               entity_id: "{{ thermostate[idx - 1] }}"
             data:
               temperature: "{{ temp }}"
+
+      # ---- Heizkörper ein/aus vom Regler ----
+      - conditions:
+          - condition: trigger
+            id: modus
+          - condition: template
+            value_template: "{{ trigger.event.data.device_id == device_id(anforderung_entity) }}"
+        sequence:
+          - variables:
+              idx: "{{ trigger.event.data.kennung | int(0) }}"
+              ziel: "{{ thermostate[idx - 1] if 1 <= idx <= (thermostate | count) else none }}"
+              modi: "{{ (state_attr(ziel, 'hvac_modes') or []) if ziel else [] }}"
+              # "heat", sonst die erste Betriebsart außer "off" (z. B. "auto")
+              hvac: >-
+                {{ 'off' if trigger.event.data.modus == 'off' else
+                   ('heat' if 'heat' in modi else ((modi | reject('eq', 'off') | list) + ['heat']) | first) }}
+          - condition: template
+            value_template: "{{ ziel is not none and trigger.event.data.modus in ['heat', 'off'] }}"
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: "{{ ziel }}"
+            data:
+              hvac_mode: "{{ hvac }}"
 
       # ---- Anforderung und Raum-Plätze an den Regler ----
       - conditions:

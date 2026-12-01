@@ -243,12 +243,13 @@ einer Automation auf `zone.home` (Anzahl Personen = 0 → einschalten).
 
 | Aktion | Hauptseite | Raumseite |
 | --- | --- | --- |
-| Drehen | „Heizkörper-Anforderung“: alle Räume ±0,5 K, sonst eigener Sollwert | Sollwert des markierten Raums |
+| Drehen | „Heizkörper-Anforderung“: alle Räume ±0,5 K, sonst eigener Sollwert | Sollwert des markierten Raums (ist er aus: einschalten) |
 | Kurz drücken | Boost: 30 min voller Vorlauf, an/aus | nächster Raum |
-| Lang drücken (2 s) | Abwesend (Eco) an/aus | Abwesend (Eco) an/aus |
+| Lang drücken (2 s) | Abwesend (Eco) an/aus | markierten Heizkörper ein/aus |
 | Doppelklick | zur Raumseite | zurück |
 
-Die Raumseite zeigt bis zu 4 Räume, `*` = fordert Wärme an. Nach 30 s ohne
+Die Raumseite zeigt bis zu 4 Räume, `*` = fordert Wärme an, „aus“ = Heizkörper
+ausgeschaltet. Nach 30 s ohne
 Bedienung springt die Anzeige zurück.
 
 ![Display-Simulation](display-sim.png)

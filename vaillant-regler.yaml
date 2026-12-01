@@ -318,12 +318,22 @@ binary_sensor:
               id(last_input) = millis();
               id(page) = id(page) == 0 ? 1 : 0;
           - script.execute: disp_refresh
-      # Lang (2 s): Eco ein/aus (alle Raeume auf Eco-Temperatur bzw. zurueck)
+      # Lang (2 s): Hauptseite = Eco ein/aus (alle Raeume auf Eco-Temperatur
+      # bzw. zurueck), Raumseite = gewaehlten Heizkoerper ein/aus
       - timing:
           - ON for at least 2s
         then:
           - lambda: id(last_input) = millis();
-          - script.execute: eco_toggle
+          - if:
+              condition:
+                lambda: 'return id(page) == 1;'
+              then:
+                - script.execute:
+                    id: raum_schalten
+                    i: !lambda 'return id(sel_room);'
+                    an: !lambda 'return id(room_aus)[id(sel_room)];'
+              else:
+                - script.execute: eco_toggle
       # Kurz: Hauptseite = Boost ein/aus, Raumseite = naechster Raum
       - timing:
           - ON for at most 0.8s
@@ -697,7 +707,7 @@ display:
         }
         if (zeile == 0) it.print(6, 30, id(f_small), "Keine Räume - Blueprint in HA einrichten");
         it.line(0, 104, 296, 104);
-        it.print(6, 108, id(f_small), "Drehen: Soll | Taste: Raum | 2x: zurück");
+        it.print(6, 108, id(f_small), "Taste: Raum | lang: an/aus | 2x: zurück");
         return;
       }
 
@@ -815,7 +825,10 @@ script:
           int m = 0;
           auto idx = id(betriebsart).active_index();
           if (idx.has_value()) m = (int) *idx;
-          if (id(page) == 1) {
+          if (id(page) == 1 && id(room_ok)[id(sel_room)] && id(room_aus)[id(sel_room)]) {
+            // Raumseite, Heizkoerper ist aus: Drehen schaltet ihn ein
+            id(raum_schalten).execute(id(sel_room), true);
+          } else if (id(page) == 1) {
             // Raumseite: Sollwert des gewaehlten Raums
             if (id(pend_room) != id(sel_room)) id(pend_delta) = 0;
             id(pend_room) = id(sel_room);
@@ -872,6 +885,31 @@ script:
           id(sw_abwesend).publish_state(id(eco_an));
       - script.execute: send_targets
       - script.execute: disp_refresh
+
+  # Heizkoerper i ein- oder ausschalten: Ereignis an HA, das Blueprint setzt
+  # die Betriebsart (heat/off) am Thermostat mit dieser Kennung. Die Anzeige
+  # wechselt sofort; HA bestaetigt ueber den Raum-Text.
+  - id: raum_schalten
+    mode: queued
+    parameters:
+      i: int
+      an: bool
+    then:
+      - if:
+          condition:
+            lambda: 'return i >= 0 && i < ${raum_plaetze} && id(room_ok)[i];'
+          then:
+            - lambda: |-
+                id(room_aus)[i] = !an;
+                if (id(pend_room) == i) id(pend_delta) = 0;
+            - homeassistant.event:
+                event: esphome.vaillant_regler_modus
+                data:
+                  device_name: !lambda 'return App.get_name();'
+                  slot: !lambda 'return to_string(i + 1);'
+                  kennung: !lambda 'return id(room_kennung)[i];'
+                  modus: !lambda 'return std::string(an ? "heat" : "off");'
+            - script.execute: disp_refresh
 
   # room_tgt[] als Ereignis an HA melden (NAN = Raum auslassen). Das Blueprint
   # setzt daraufhin den Sollwert am Thermostat mit dieser Kennung. HA haengt die

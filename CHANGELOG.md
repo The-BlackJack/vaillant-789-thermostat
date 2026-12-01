@@ -1,5 +1,16 @@
 # Änderungen
 
+## 2.1.0 – Heizkörper ein/aus am Regler
+
+**Neu**
+- Raumseite: langer Druck (2 s) schaltet den markierten Heizkörper ein oder
+  aus. Drehen an einem ausgeschalteten Raum schaltet ihn ein.
+  Neues Ereignis `esphome.vaillant_regler_modus`; das Blueprint setzt dafür
+  `climate.set_hvac_mode` (Blueprint neu importieren).
+
+**Behoben**
+- Statuszeile „Abwesend …“ überdeckte die WLAN-Anzeige.
+
 ## 2.0.0 – Nachbau ohne Programmieren
 
 **Neu**

@@ -57,7 +57,7 @@ def render_raeume(raeume, sel, online=True):
         else:
             text(290, y, f_mid, "--" if isnan(soll) else f">{soll:.1f}°", align="ra", fill=fg)
     line(0, 104, 296, 104)
-    text(6, 108, f_small, "Drehen: Soll | Taste: Raum | 2x: zurück")
+    text(6, 108, f_small, "Taste: Raum | lang: an/aus | 2x: zurück")
     warn = [f"'{s}' ragt aus dem Display" for s, (x0, y0, x1, y1) in boxes
             if x0 < 0 or y0 < 0 or x1 > W or y1 > H]
     return img, warn
