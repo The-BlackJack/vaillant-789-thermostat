@@ -11,7 +11,7 @@
 substitutions:
   name: vaillant-789
   friendly_name: Vaillant Thermostat
-  projekt_version: "2.0.0"
+  projekt_version: "2.1.0"
 
 packages:
   regler: !include vaillant-regler.yaml
