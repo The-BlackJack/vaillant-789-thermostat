@@ -239,6 +239,17 @@ Einmalig, direkt an der Therme. Alle Werte stehen auf der Geräteseite unter
 ihre alten Sollwerte zurück. Automatisch beim Verlassen der Wohnung z. B. mit
 einer Automation auf `zone.home` (Anzahl Personen = 0 → einschalten).
 
+**Sommerbetrieb** (Schalter in HA): schaltet alle Heizkörper aus und gibt der
+Therme keine Heizanforderung mehr – Warmwasser läuft normal weiter. Beim
+Ausschalten gehen genau die Heizkörper wieder an, die vorher an waren.
+Frostschutz: fällt die Temperatur am Regler unter 8 °C (Substitution
+`frostschutz`), heizt die Therme trotzdem mit „Vorlauf min“.
+Automatisch nach Wetter: im Blueprint unter „Sommerbetrieb nach Wetter“ den
+Schalter und eine Wetter-Entität wählen. Jeden Morgen (Prüfzeit) wird das
+Tagesmittel aus Höchst- und Tiefstwert der Vorhersage gebildet: ein, wenn es
+heute und an den nächsten Tagen (Standard 3) über 16 °C liegt, aus, wenn es
+heute unter 13 °C liegt. Grenzen und Tage sind im Blueprint einstellbar.
+
 **Bedienung am Gerät:**
 
 | Aktion | Hauptseite | Raumseite |

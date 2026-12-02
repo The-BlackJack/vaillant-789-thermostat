@@ -1,5 +1,15 @@
 # Änderungen
 
+## 2.2.0 – Sommerbetrieb
+
+**Neu**
+- Schalter „Sommerbetrieb“: alle Heizkörper aus, Therme ohne Heizanforderung
+  (Warmwasser unverändert). Beim Ausschalten gehen die vorher eingeschalteten
+  Heizkörper wieder an. Frostschutz unter 8 °C (Substitution `frostschutz`).
+  Braucht das Blueprint ab 2.1.0.
+- Blueprint: Sommerbetrieb automatisch nach Wettervorhersage (Tagesmittel,
+  Grenzen 16 °C ein / 13 °C aus und Anzahl Tage einstellbar).
+
 ## 2.1.0 – Heizkörper ein/aus am Regler
 
 **Neu**

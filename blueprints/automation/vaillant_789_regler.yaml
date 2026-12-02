@@ -20,6 +20,9 @@ blueprint:
     - schaltet Heizkörper ein oder aus, wenn das auf der Raumseite des
       Reglers gewählt wird (langer Druck bzw. Drehen an einem Raum, der aus ist).
 
+    - schaltet optional den Sommerbetrieb nach der Wettervorhersage
+      (Tagesmittel aus Höchst- und Tiefstwert, jeden Morgen geprüft).
+
     - sendet alle 5 Minuten einen Herzschlag. Bleibt er aus, schaltet der
       Regler nach 15 Minuten in den Notbetrieb (regelt nach eigenem Fühler).
 
@@ -77,6 +80,53 @@ blueprint:
           filter:
             - domain: sensor
               device_class: temperature
+    sommer:
+      name: Sommerbetrieb nach Wetter (optional)
+      icon: mdi:weather-sunny
+      collapsed: true
+      input:
+        sommer_schalter:
+          name: Regler – Sommerbetrieb
+          description: Der Schalter „Sommerbetrieb“ deines Reglers. Leer = aus.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - integration: esphome
+                  domain: switch
+        wetter:
+          name: Wetter
+          description: Wetter-Entität mit Tagesvorhersage (z. B. Met.no „Forecast Home“).
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: weather
+        sommer_ein:
+          name: Einschalten ab Tagesmittel
+          description: >
+            Sommerbetrieb ein, wenn das Tagesmittel (Höchst + Tiefst) / 2 an
+            allen geprüften Tagen darüber liegt.
+          default: 16
+          selector:
+            number: {min: 10, max: 25, step: 0.5, unit_of_measurement: "°C"}
+        sommer_aus:
+          name: Ausschalten unter Tagesmittel
+          description: Sommerbetrieb aus, wenn das Tagesmittel von heute darunter liegt.
+          default: 13
+          selector:
+            number: {min: 5, max: 20, step: 0.5, unit_of_measurement: "°C"}
+        sommer_tage:
+          name: Tage über der Einschaltgrenze
+          description: Heute und die nächsten Tage laut Vorhersage (1 = nur heute).
+          default: 3
+          selector:
+            number: {min: 1, max: 5, step: 1}
+        sommer_zeit:
+          name: Prüfzeit
+          default: "06:00:00"
+          selector:
+            time: {}
 
 # queued statt restart: ein Sollwert-Ereignis vom Regler darf nicht von einer
 # gleichzeitig laufenden Neuberechnung abgebrochen werden. Die Berechnung selbst
@@ -90,6 +140,11 @@ variables:
   raum_entities: !input regler_raeume
   thermostate: !input heizkoerper
   fuehler: !input raumfuehler
+  sommer_schalter: !input sommer_schalter
+  wetter: !input wetter
+  sommer_ein: !input sommer_ein
+  sommer_aus: !input sommer_aus
+  sommer_tage: !input sommer_tage
 
 triggers:
   # ohne "to:", damit auch Ist-/Soll-Attribute auslösen
@@ -117,6 +172,9 @@ triggers:
   - trigger: event
     event_type: esphome.vaillant_regler_modus
     id: modus
+  - trigger: time
+    at: !input sommer_zeit
+    id: sommer
 
 actions:
   - choose:
@@ -160,6 +218,49 @@ actions:
               entity_id: "{{ ziel }}"
             data:
               hvac_mode: "{{ hvac }}"
+
+      # ---- Sommerbetrieb nach Wettervorhersage ----
+      - conditions:
+          - condition: trigger
+            id: sommer
+          - condition: template
+            value_template: "{{ sommer_schalter != '' and wetter != '' }}"
+        sequence:
+          - action: weather.get_forecasts
+            target:
+              entity_id: "{{ wetter }}"
+            data:
+              type: daily
+            response_variable: vorhersage
+          - variables:
+              mittel: >-
+                {% set ns = namespace(l = []) %}
+                {% for t in vorhersage[wetter].forecast[:sommer_tage | int(3)] %}
+                  {% if t.temperature is number and t.templow is number %}
+                    {% set ns.l = ns.l + [((t.temperature + t.templow) / 2) | round(1)] %}
+                  {% endif %}
+                {% endfor %}
+                {{ ns.l }}
+          - condition: template
+            value_template: "{{ mittel | count > 0 }}"
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {{ is_state(sommer_schalter, 'off')
+                         and mittel | count >= sommer_tage | int(3)
+                         and mittel | min > sommer_ein | float }}
+                sequence:
+                  - action: switch.turn_on
+                    target:
+                      entity_id: "{{ sommer_schalter }}"
+              - conditions:
+                  - condition: template
+                    value_template: "{{ is_state(sommer_schalter, 'on') and mittel[0] < sommer_aus | float }}"
+                sequence:
+                  - action: switch.turn_off
+                    target:
+                      entity_id: "{{ sommer_schalter }}"
 
       # ---- Anforderung und Raum-Plätze an den Regler ----
       - conditions:

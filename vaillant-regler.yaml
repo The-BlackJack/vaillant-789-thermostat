@@ -25,6 +25,8 @@ substitutions:
   friendly_name: Vaillant Thermostat
   # Raum-Plaetze auf dem Display (1..4)
   raum_plaetze: "4"
+  # Sommerbetrieb: unter dieser Raumtemperatur heizt die Therme trotzdem
+  frostschutz: "8"
   # Watchdog: so lange (Minuten) darf "Heizkörper-Anforderung" ohne neuen Wert
   # bleiben, danach Notbetrieb (Regelung nach eigenem Raumfuehler)
   watchdog_minuten: "15"
@@ -168,6 +170,14 @@ globals:
     restore_value: true
   - id: room_tgt
     type: std::array<float, 4>
+  # Sommerbetrieb: aktiv + welche Heizkoerper vorher an waren
+  - id: sommer_an
+    type: bool
+    restore_value: true
+    initial_value: 'false'
+  - id: sommer_prev
+    type: std::array<bool, 4>
+    restore_value: true
   # Raumdaten von HA (text "Raum 1..4", Format "Name;Ist;Soll;Modus;Kennung")
   - id: room_ok
     type: std::array<bool, 4>
@@ -349,7 +359,7 @@ binary_sensor:
               } else {
                 bool aktiv = id(boost_end) != 0 && (int32_t)(id(boost_end) - millis()) > 0;
                 uint32_t ende = millis() + 30UL * 60UL * 1000UL;
-                id(boost_end) = aktiv ? 0 : (ende == 0 ? 1 : ende);
+                id(boost_end) = (aktiv || id(sommer_an)) ? 0 : (ende == 0 ? 1 : ende);
               }
           - script.execute: apply_output
           - script.execute: disp_refresh
@@ -407,6 +417,20 @@ switch:
             lambda: return id(eco_an);
           then:
             - script.execute: eco_toggle
+
+  # Sommerbetrieb: alle Heizkoerper aus, Therme bekommt keine Heizanforderung
+  # (Warmwasser laeuft weiter). Beim Ausschalten gehen die Heizkoerper wieder
+  # an, die vorher an waren. Frostschutz: unter ${frostschutz} °C am eigenen
+  # Fuehler heizt die Therme trotzdem mit "Vorlauf min".
+  - platform: template
+    id: sw_sommer
+    name: "Sommerbetrieb"
+    icon: mdi:weather-sunny
+    lambda: return id(sommer_an);
+    turn_on_action:
+      - script.execute: {id: sommer_setzen, an: true}
+    turn_off_action:
+      - script.execute: {id: sommer_setzen, an: false}
 
 select:
   - platform: template
@@ -716,7 +740,9 @@ display:
       float ist = id(raumtemp).state;
       if (isnan(ist)) it.print(6, 4, id(f_big), "--.-°");
       else it.printf(6, 4, id(f_big), "%.1f°", ist);
-      if (id(heizung).mode == climate::CLIMATE_MODE_OFF)
+      if (id(sommer_an))
+        it.print(8, 66, id(f_mid), "Sommerbetrieb");
+      else if (id(heizung).mode == climate::CLIMATE_MODE_OFF)
         it.print(8, 66, id(f_mid), "Heizung aus");
       else
         it.printf(8, 66, id(f_mid), "Soll %.1f°", id(heizung).target_temperature);
@@ -739,13 +765,15 @@ display:
       } else {
         bool hk = (m == 4 && !id(hk_lokal));
         it.print(198, 56, id(f_small), "Bedarf");
-        it.printf(198, 74, id(f_mid), "%.0f%%", (hk ? id(hk_bedarf) : id(pid_demand)) * 100.0f);
+        float bed = id(sommer_an) ? 0.0f : (hk ? id(hk_bedarf) : id(pid_demand));
+        it.printf(198, 74, id(f_mid), "%.0f%%", bed * 100.0f);
       }
 
       // --- unten: Statuszeile ---
       it.line(0, 104, 296, 104);
       const char *status;
-      if (id(s_notbetrieb).state)       status = "NOTBETRIEB";
+      if (id(sommer_an))                status = isnan(vl) ? "Sommer: Heizung aus" : "Sommer: Frostschutz";
+      else if (id(s_notbetrieb).state)  status = "NOTBETRIEB";
       else if (m == 0)                  status = "Betrieb: Aus";
       else if (m == 2)                  status = "Vorlauf manuell";
       else if (m == 3)                  status = "Kalibrierung";
@@ -756,8 +784,8 @@ display:
       // Boost / Drehrad-Rueckmeldung / Eco haben Vorrang vor dem Normalstatus
       char buf[40];
       bool boost = id(boost_end) != 0 && (int32_t)(id(boost_end) - millis()) > 0;
-      if (id(s_notbetrieb).state) {
-        // NOTBETRIEB bleibt sichtbar
+      if (id(s_notbetrieb).state || id(sommer_an)) {
+        // NOTBETRIEB / Sommer bleiben sichtbar
       } else if (boost) {
         snprintf(buf, sizeof(buf), "Boost noch %u min", (unsigned) ((id(boost_end) - millis()) / 60000 + 1));
         status = buf;
@@ -891,6 +919,7 @@ script:
   # wechselt sofort; HA bestaetigt ueber den Raum-Text.
   - id: raum_schalten
     mode: queued
+    max_runs: 10
     parameters:
       i: int
       an: bool
@@ -910,6 +939,30 @@ script:
                   kennung: !lambda 'return id(room_kennung)[i];'
                   modus: !lambda 'return std::string(an ? "heat" : "off");'
             - script.execute: disp_refresh
+
+  # Sommerbetrieb ein/aus: Heizkoerper merken und ab- bzw. wieder einschalten
+  - id: sommer_setzen
+    mode: queued
+    parameters:
+      an: bool
+    then:
+      - lambda: |-
+          if (an == id(sommer_an)) return;
+          for (int i = 0; i < ${raum_plaetze}; i++) {
+            if (an) {
+              bool war_an = id(room_ok)[i] && !id(room_aus)[i];
+              id(sommer_prev)[i] = war_an;
+              if (war_an) id(raum_schalten).execute(i, false);
+            } else if (id(sommer_prev)[i]) {
+              id(sommer_prev)[i] = false;
+              if (id(room_ok)[i]) id(raum_schalten).execute(i, true);
+            }
+          }
+          id(sommer_an) = an;
+          if (an) id(boost_end) = 0;
+          id(sw_sommer).publish_state(an);
+      - script.execute: apply_output
+      - script.execute: disp_refresh
 
   # room_tgt[] als Ereignis an HA melden (NAN = Raum auslassen). Das Blueprint
   # setzt daraufhin den Sollwert am Thermostat mit dieser Kennung. HA haengt die
@@ -1004,6 +1057,16 @@ script:
             if (!boost) id(boost_end) = 0;
             if (boost && m != 0) flow = tmax;
 
+            // Sommerbetrieb: keine Heizanforderung, nur Frostschutz
+            if (id(sommer_an)) {
+              float rt = id(raumtemp).state;
+              flow = (!isnan(rt) && rt < ${frostschutz}) ? tmin : NAN;
+              fallback = false;
+              id(hk_watchdog) = false;
+              id(hk_an) = false;
+              id(hk_bedarf) = 0.0f;
+            }
+
             // Vorlauftemperatur -> Spannung an Klemme 7
             if (isnan(flow)) {
               volt = id(cal_v_aus).state;
@@ -1026,5 +1089,5 @@ script:
           id(s_spannung).publish_state(volt);
           id(s_pegel).publish_state(level * 100.0f);
           bool hk = idx.has_value() && *idx == 4 && !id(hk_lokal);
-          id(s_waermebedarf).publish_state((hk ? id(hk_bedarf) : id(pid_demand)) * 100.0f);
+          id(s_waermebedarf).publish_state(id(sommer_an) ? 0.0f : (hk ? id(hk_bedarf) : id(pid_demand)) * 100.0f);
           id(s_notbetrieb).publish_state(fallback || id(hk_watchdog));

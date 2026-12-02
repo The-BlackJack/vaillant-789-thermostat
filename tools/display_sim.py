@@ -64,12 +64,12 @@ def render_raeume(raeume, sel, online=True):
 
 
 def render(ist, soll, mode_off, vl, demand, betriebsart, notbetrieb, online, pegel=NAN,
-           hk_an=False, hk_lokal=False, eco=None, boost_min=0, alle_delta=None):
+           hk_an=False, hk_lokal=False, eco=None, boost_min=0, alle_delta=None, sommer=False):
     img, d, boxes, text, line = _canvas()
 
     # --- links: Raumtemperatur gross, darunter Soll ---
     text(6, 4, f_big, "--.-°" if isnan(ist) else f"{ist:.1f}°")
-    text(8, 66, f_mid, "Heizung aus" if mode_off else f"Soll {soll:.1f}°")
+    text(8, 66, f_mid, "Sommerbetrieb" if sommer else "Heizung aus" if mode_off else f"Soll {soll:.1f}°")
 
     # --- rechts: Vorlauf und Bedarf ---
     line(188, 6, 188, 98)
@@ -85,7 +85,9 @@ def render(ist, soll, mode_off, vl, demand, betriebsart, notbetrieb, online, peg
     # --- unten: Statuszeile ---
     line(0, 104, 296, 104)
     m = betriebsart
-    if notbetrieb:
+    if sommer:
+        status = "Sommer: Heizung aus" if isnan(vl) else "Sommer: Frostschutz"
+    elif notbetrieb:
         status = "NOTBETRIEB"
     elif m == 0:
         status = "Betrieb: Aus"
@@ -102,7 +104,7 @@ def render(ist, soll, mode_off, vl, demand, betriebsart, notbetrieb, online, peg
     else:
         status = "Bereit"
     # Boost / Drehrad-Rueckmeldung / Abwesend haben Vorrang (wie in der Firmware)
-    if notbetrieb:
+    if notbetrieb or sommer:
         pass
     elif boost_min:
         status = f"Boost noch {boost_min} min"
@@ -148,6 +150,8 @@ SZENARIEN = [
                                   demand=0.40, betriebsart=4, notbetrieb=False, online=True, hk_an=True, boost_min=24)),
     ("Drehrad: alle Räume", dict(ist=20.9, soll=21.0, mode_off=False, vl=NAN,
                                  demand=0.0, betriebsart=4, notbetrieb=False, online=True, alle_delta=1.0)),
+    ("Sommerbetrieb (alle Heizkörper aus)", dict(ist=23.4, soll=21.0, mode_off=False, vl=NAN,
+                         demand=0.0, betriebsart=4, notbetrieb=False, online=True, sommer=True)),
     ("Heizung aus", dict(ist=22.8, soll=21.0, mode_off=True, vl=NAN,
                          demand=0.0, betriebsart=0, notbetrieb=False, online=True)),
     ("Notbetrieb (keine Daten / Sensor)", dict(ist=NAN, soll=21.0, mode_off=False, vl=45,
