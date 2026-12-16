@@ -24,3 +24,7 @@ vaillant-789-zuhause.yaml
 
 # Entwurf Reddit-Beitrag (lokal)
 reddit-post/
+bt-proxy.yaml
+
+# Entwuerfe Forum / devices.esphome.io (lokal)
+community-posts/

@@ -180,7 +180,7 @@ Nur nötig, wenn du smarte Heizkörperthermostate hast. Ohne sie nutzt du die
 Betriebsart „Raumregelung“ und kannst diesen Schritt überspringen.
 
 1. **Import-Link:**
-   [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/create-link/?redirect=blueprint_import&blueprint_url=https%3A%2F%2Fgithub.com%2FThe-BlackJack%2Fvaillant-789-thermostat%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvaillant_789_regler.yaml)
+   [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FThe-BlackJack%2Fvaillant-789-thermostat%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fvaillant_789_regler.yaml)
 2. *Einstellungen → Automationen & Szenen → Blueprints →
    „Vaillant 7-8-9 Regler – Heizkörper“ → Automation erstellen.*
 3. Im Formular auswählen:
