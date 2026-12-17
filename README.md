@@ -102,9 +102,11 @@ Andere Thermen weichen ab. Deshalb wird jedes Gerät [kalibriert](#7-kalibrieren
 > Kompatibilität.
 
 **Eingebaute Sicherungen:**
-- **Fail-safe in der Hardware:** Fällt der ESP aus (kein Strom, abgestürzt,
+- **Fail-safe in der Hardware:** Läuft der ESP nicht (kein Strom, Neustart,
   noch nicht geflasht), sperrt der Optokoppler. Klemme 7 bleibt bei etwa 20 V,
-  und die Therme heizt nach ihrem eigenen Drehknopf.
+  und die Therme heizt nach ihrem eigenen Drehknopf. Hängt dagegen die Firmware,
+  während die PWM weiterläuft, bleibt der letzte Pegel stehen – das erkennt die
+  Schaltung nicht. Die Obergrenze setzt dann weiter der Drehknopf der Therme.
 - **Notbetrieb in der Firmware:** Fällt der eigene Raumfühler aus, fährt der
   Regler eine feste Vorlauftemperatur („Notbetrieb Vorlauf“, 45 °C). Bekommt er
   in der Betriebsart „Heizkörper-Anforderung“ 15 Minuten lang keine Daten aus
