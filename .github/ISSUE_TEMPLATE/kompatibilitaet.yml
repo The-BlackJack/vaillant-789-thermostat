@@ -1,0 +1,73 @@
+name: Kompatibilität melden / Compatibility report
+description: Läuft der Regler an deiner Therme? Auch Messwerte ohne Nachbau helfen. / Does it work with your boiler?
+title: "[Kompatibilität] <Thermentyp>"
+labels: ["kompatibilität"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke! Jede gemeldete Therme hilft den nächsten Nachbauern. Deutsch oder Englisch.
+        Thanks! Every boiler report helps others. German or English is fine.
+
+        ⚠️ In der Therme liegt neben den Klemmen 7-8-9 auch 230 V. Nur bei ausgeschalteter
+        Sicherung arbeiten. / There is 230 V next to the terminals – breaker off.
+  - type: input
+    id: therme
+    attributes:
+      label: Therme (Typenschild) / Boiler model
+      description: Genaue Bezeichnung vom Typenschild / exact type from the rating plate
+      placeholder: atmoTEC VCW 194/3-C-HL
+    validations:
+      required: true
+  - type: input
+    id: alter_regler
+    attributes:
+      label: Bisheriger Raumregler / Previous room controller
+      placeholder: calorMATIC 332, VRT-QZA, keiner …
+  - type: dropdown
+    id: ergebnis
+    attributes:
+      label: Ergebnis / Result
+      options:
+        - Läuft / Works
+        - Läuft mit Einschränkungen / Works partly
+        - Läuft nicht / Does not work
+        - Nur gemessen, noch nicht angeschlossen / Measured only
+    validations:
+      required: true
+  - type: textarea
+    id: klemmen
+    attributes:
+      label: Spannungen ohne Regler, gegen Klemme 9 / Voltages without controller, against terminal 9
+      description: |
+        Mit dem Multimeter, Regler abgeklemmt. Daran sieht man, ob die Klemmen so belegt sind
+        wie bei diesem Projekt (ca. 24 V an Klemme 8, ca. 22 V an Klemme 7).
+        Multimeter, controller disconnected.
+      placeholder: |
+        Klemme 8: 23,6 V
+        Klemme 7: 22 V
+    validations:
+      required: true
+  - type: textarea
+    id: kennlinie
+    attributes:
+      label: Kennlinie (optional) / Curve (optional)
+      description: |
+        Spannung an Klemme 7 und Vorlauf-Soll laut Diagnose (z. B. d.09) bzw. gemessener Vorlauf,
+        dazu die Kalibrierwerte, die du in Home Assistant eingestellt hast.
+        Terminal 7 voltage and resulting flow setpoint / flow temperature.
+      placeholder: |
+        11,2 V → 25 °C
+        13,2 V → 44 °C
+        15,6 V → 71 °C
+  - type: input
+    id: hardware
+    attributes:
+      label: Aufbau / Build
+      description: Platine THT, SMD, Lochraster oder eigene Schaltung? Firmware-Version?
+      placeholder: pcb-tht, Firmware 2.2.0
+  - type: textarea
+    id: hinweise
+    attributes:
+      label: Auffälligkeiten / Notes
+      description: Was war anders, was hat nicht gepasst, Fotos der Klemmen …

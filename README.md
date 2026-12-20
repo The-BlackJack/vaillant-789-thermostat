@@ -38,7 +38,7 @@ Documentation is in German.
 
 Anhang: [Schaltung](#schaltung) · [Gehäuse](#gehäuse-3d-druck) ·
 [Selbst kompilieren](#selbst-kompilieren) · [Ordnerstruktur](#ordnerstruktur) ·
-[Lizenz](#lizenz)
+[Ähnliche Projekte](#ähnliche-projekte) · [Lizenz](#lizenz)
 
 ---
 
@@ -74,6 +74,20 @@ An meiner Therme gemessen:
 | Kennlinie (Sollwert laut Diagnose d.09) | 11,2 V → 25 °C · 13,2 V → 44 °C · 15,6 V → 71 °C · 16,0 V → 77 °C |
 
 Andere Thermen weichen ab. Deshalb wird jedes Gerät [kalibriert](#7-kalibrieren).
+
+> [!WARNING]
+> **Klemmenbelegung vorher nachmessen.** Nicht jede Vaillant-Therme belegt 7-8-9
+> so wie oben. Bei manchen älteren Geräten (z. B. thermoblock VC/VCW … E) liegen
+> die 24 V an **Klemme 7**, und das Stellsignal an **Klemme 8** muss der Regler
+> selbst erzeugen. Daran passt diese Schaltung nicht ohne Umbau.
+> Vor dem Anschließen ohne Regler gegen Klemme 9 messen: Hier gehören ca. 24 V
+> an Klemme 8 und ca. 22 V an Klemme 7. Misst du etwas anderes, nicht
+> anschließen, sondern ein [Kompatibilitäts-Issue](https://github.com/The-BlackJack/vaillant-789-thermostat/issues/new?template=kompatibilitaet.yml)
+> mit den Messwerten anlegen.
+
+**Funktioniert es an deiner Therme (oder nicht)?** Bitte über das Formular
+[Kompatibilität melden](https://github.com/The-BlackJack/vaillant-789-thermostat/issues/new?template=kompatibilitaet.yml),
+jede Rückmeldung hilft den nächsten Nachbauern.
 
 ## 2. Sicherheit und Haftung
 
@@ -380,13 +394,22 @@ secrets.example.yaml          Vorlage für die Zugangsdaten
 blueprints/automation/        Home-Assistant-Blueprint (Heizkörper ↔ Regler)
 examples/                     Dashboard-Karte
 docs/                         Browser-Flasher (GitHub Pages)
-.github/workflows/            Firmware-Build
+.github/                      Firmware-Build, Formular „Kompatibilität melden“
 vaillant-789-gehaeuse.scad    Gehäuse (OpenSCAD), STLs in druck/
 tools/display_sim.py          erzeugt display-sim.png aus dem Display-Code
 pcb-tht/  pcb/  lochraster/   Hardware-Varianten A, B, C
 Einkaufsliste.md              Bestellliste für Variante B
 CHANGELOG.md                  Änderungen und Umstieg von älteren Versionen
 ```
+
+## Ähnliche Projekte
+
+- [C3rb3rus2050/vaillant-789-esp](https://github.com/C3rb3rus2050/vaillant-789-esp):
+  ESP8266 mit MQTT/Node-RED an einer Vaillant thermoblock VCW A 182 E. Dort ist
+  die Klemmenbelegung andersherum (24 V an Klemme 7, Stellsignal an Klemme 8),
+  der Regler erzeugt die Steuerspannung selbst. Mit Messreihe Spannung →
+  Vorlauftemperatur, die gut zu der Kennlinie oben passt.
+- [ebusd](https://github.com/john30/ebusd): für neuere Vaillant-Thermen mit eBUS.
 
 ## Lizenz
 
