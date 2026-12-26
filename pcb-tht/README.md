@@ -25,9 +25,8 @@ Lochrasterplatine. Die `.scad`-Datei passt also ohne Änderung.
 
 ## Teile
 
-Die Einkaufsliste steht in [../lochraster/README.md](../lochraster/README.md#einkaufsliste).
-Die Lochrasterplatine und den Silberdraht brauchst du dabei nicht. Die
-Zuordnung der Bauteile zu den Positionen steht in `fertigung/Stueckliste.csv`.
+Die Bestellliste für Reichelt steht in [Einkaufsliste.md](Einkaufsliste.md),
+mit Mengen für eine und für fünf Platinen. Die Zuordnung der Bauteile zu den Positionen steht in `fertigung/Stueckliste.csv`.
 
 ## Bestücken
 

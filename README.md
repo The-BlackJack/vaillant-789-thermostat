@@ -142,10 +142,10 @@ Die Schaltung ist in allen drei Varianten gleich ([Schaltplan](#schaltung)):
 | ![](pcb-tht/fertigung/jlcpcb-oben.png) | ![](pcb/fertigung/render-schraeg.png) | ![](lochraster/layout-loetseite.png) |
 
 **Teile:** Alle bei **Reichelt**, den ESP32-C3 SuperMini z. B. bei Blinkyparts
-oder AliExpress. Stückliste mit Links:
-[lochraster/README.md → Einkaufsliste](lochraster/README.md#einkaufsliste)
-(für Variante A ohne Lochrasterplatine und Silberdraht). Kosten Ende 2026: etwa
-55 € bei Reichelt, ca. 5 € für den ESP, ein paar Euro für 5 Leiterplatten.
+oder AliExpress. Bestelllisten mit Links:
+[Variante A](pcb-tht/Einkaufsliste.md) · [Variante B](Einkaufsliste.md) ·
+[Variante C](lochraster/README.md#einkaufsliste). Kosten Ende 2026 für Variante A: etwa
+57 € bei Reichelt, ca. 5 € für den ESP, ein paar Euro für 5 Leiterplatten.
 
 **Bestücken und prüfen:**
 1. Einbaurichtungen stehen in [pcb-tht/README.md](pcb-tht/README.md) bzw.
@@ -398,7 +398,7 @@ docs/                         Browser-Flasher (GitHub Pages)
 vaillant-789-gehaeuse.scad    Gehäuse (OpenSCAD), STLs in druck/
 tools/display_sim.py          erzeugt display-sim.png aus dem Display-Code
 pcb-tht/  pcb/  lochraster/   Hardware-Varianten A, B, C
-Einkaufsliste.md              Bestellliste für Variante B
+Einkaufsliste.md              Bestellliste für Variante B (A: pcb-tht/Einkaufsliste.md)
 CHANGELOG.md                  Änderungen und Umstieg von älteren Versionen
 ```
 
