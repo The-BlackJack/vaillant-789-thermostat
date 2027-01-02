@@ -348,6 +348,32 @@ STEUERUNG KLEMME 7 (fail-safe: ESP aus → Opto aus → +9 V am Tiefpass → Kle
 | Front | [vaillant-789-front.stl](https://github.com/The-BlackJack/vaillant-789-thermostat/raw/main/druck/vaillant-789-front.stl) | Sichtseite nach unten (liegt so in der Datei), keine Stützen |
 | Drehknopf | [vaillant-789-knob.stl](https://github.com/The-BlackJack/vaillant-789-thermostat/raw/main/druck/vaillant-789-knob.stl) | Öffnung nach unten |
 
+### Optimierte Version mit Halterungen (noch nicht probegedruckt)
+
+![Optimiertes Gehäuse](druck-optimiert/ansicht.png)
+
+Gleiche Außenmaße, Wandlöcher und Platinenlöcher wie oben, dazu Halterungen für
+Display und Sensor, mehr Zuluft und Schrägen statt Überhängen. Bisher nur am
+3D-Modell geprüft. Wer auf Nummer sicher gehen will, nimmt die Dateien oben.
+
+| Teil | Datei | Druck |
+| --- | --- | --- |
+| Alles zusammen | [gehaeuse-komplett.3mf](https://github.com/The-BlackJack/vaillant-789-thermostat/raw/main/druck-optimiert/gehaeuse-komplett.3mf) | alle Teile auf dem Druckbett angeordnet |
+| Rückplatte | [rueckplatte.stl](https://github.com/The-BlackJack/vaillant-789-thermostat/raw/main/druck-optimiert/rueckplatte.stl) | 1× |
+| Front | [front.stl](https://github.com/The-BlackJack/vaillant-789-thermostat/raw/main/druck-optimiert/front.stl) | 1×, Sichtseite nach unten |
+| Drehknopf | [drehknopf.stl](https://github.com/The-BlackJack/vaillant-789-thermostat/raw/main/druck-optimiert/drehknopf.stl) | 1× |
+| Displayklammer | [displayklammer-4x-drucken.stl](https://github.com/The-BlackJack/vaillant-789-thermostat/raw/main/druck-optimiert/displayklammer-4x-drucken.stl) | 4× |
+
+- **Druck:** Die Teile liegen schon richtig herum, Stützen sind nicht nötig.
+- **Zusätzlich nötig:** sechs Schrauben M2×6, vier für die Displayklammern und
+  zwei für den Sensor. Sie schneiden sich ihr Gewinde selbst.
+- **Display:** Die Klammern rechnen mit 2,7 mm Gesamtdicke (Glas und Platine).
+  Sitzt es locker, einen Streifen Schaumstoff unter die Klammern legen.
+- **Sensor:** Adafruit SHT31-D (2857), mit oder ohne STEMMA-QT-Buchsen.
+- **Anpassen:** Die `.scad` erzeugt nur die Version oben, nicht diese.
+
+### Maße und Montage
+
 ![Maßbild](gehaeuse-massbild.png)
 
 - **Modell:** parametrisch in OpenSCAD,
@@ -396,6 +422,7 @@ examples/                     Dashboard-Karte
 docs/                         Browser-Flasher (GitHub Pages)
 .github/                      Firmware-Build, Formular „Kompatibilität melden“
 vaillant-789-gehaeuse.scad    Gehäuse (OpenSCAD), STLs in druck/
+druck-optimiert/              Gehäuse mit Display- und Sensorhalterung (STL, 3MF)
 tools/display_sim.py          erzeugt display-sim.png aus dem Display-Code
 pcb-tht/  pcb/  lochraster/   Hardware-Varianten A, B, C
 Einkaufsliste.md              Bestellliste für Variante B (A: pcb-tht/Einkaufsliste.md)
